@@ -8,7 +8,7 @@
  * facing and side players are rotated so their text faces their seat, so the
  * phone can be laid flat in the middle and still read correctly from any chair.
  */
-import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, type PointerEvent, useEffect, useRef } from 'react';
 import type { MatchState } from './matchState';
 import { dealerSeat, isAllLast, potOnTable, seatsIn } from './matchState';
 import type { Seat, TableSide } from './seats';
@@ -23,8 +23,7 @@ const HOLD_SLOP = 10;
 /**
  * A tap and a hold on one button: `onTap` on a plain tap (or Enter / Space),
  * `onHold` once a press has lasted `HOLD_MS`, and then not the tap the
- * release would otherwise make. `holding` is true while a press is under way,
- * for the box to show it filling up.
+ * release would otherwise make.
  *
  * A right click, or the keyboard's menu key, is a hold too -- the way in from
  * a computer. Android sends the same `contextmenu` for a long press, often
@@ -36,13 +35,11 @@ function useTapOrHold(onTap: () => void, onHold: () => void) {
   const from = useRef<{ x: number; y: number } | null>(null);
   /** The press became a hold, so the click its release makes is not a tap. */
   const held = useRef(false);
-  const [holding, setHolding] = useState(false);
 
   const stop = () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
     from.current = null;
-    setHolding(false);
   };
   const hold = () => {
     stop();
@@ -53,12 +50,10 @@ function useTapOrHold(onTap: () => void, onHold: () => void) {
   useEffect(() => stop, []);
 
   return {
-    holding,
     onPointerDown: (e: PointerEvent) => {
       held.current = false;
       if (e.button !== 0) return;
       from.current = { x: e.clientX, y: e.clientY };
-      setHolding(true);
       timer.current = window.setTimeout(hold, HOLD_MS);
     },
     onPointerMove: (e: PointerEvent) => {
@@ -97,14 +92,13 @@ function PlayerBox({ state, seat, side, place, onOpen, onRiichi }: {
   const dice = diceTotalsFor(wind, state.config.players);
   // A tap is the riichi -- the thing done most, mid-hand -- and a hold the
   // win, which a stray tap must not open.
-  const { holding, ...press } = useTapOrHold(() => onRiichi(seat), () => onOpen(seat));
+  const press = useTapOrHold(() => onRiichi(seat), () => onOpen(seat));
 
   return (
     <div className={`seat seat--${side}`} data-seat={seat}>
       <div className={`playerbox${isDealer ? ' playerbox--dealer' : ''}${declared ? ' playerbox--riichi' : ''}`}>
         <button type="button" className="playerbox__main"
                 disabled={!live}
-                data-holding={holding || undefined}
                 aria-pressed={declared}
                 aria-label={`Riichi for ${player.name}; hold to record a win`}
                 {...press}>
@@ -131,8 +125,7 @@ function PlayerBox({ state, seat, side, place, onOpen, onRiichi }: {
             )}
           </span>
           {/* Where the riichi button was: the hint, and with a riichi down the
-              stick, the two taking turns. The strip fills while a hold is
-              under way. */}
+              stick, the two taking turns. */}
           <span className={`playerbox__riichi${declared ? ' playerbox__riichi--on' : ''}`} aria-hidden="true">
             {declared && (
               <span className="playerbox__face playerbox__face--riichi">

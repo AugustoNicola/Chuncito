@@ -569,15 +569,13 @@ try {
   check(stacked, 'the counters are on their own lines');
 
   // --- a manual win pays out, sticks included ---
-  // Held by hand, to see it under way: the strip fills, then the win opens
-  // while the finger is still down.
+  // Held by hand: nothing opens partway, then the win opens while the finger
+  // is still down.
   const betoBox = await (await page.$('.seat--right .playerbox__main')).boundingBox();
   await page.mouse.move(betoBox.x + betoBox.width / 2, betoBox.y + betoBox.height / 2);
   await page.mouse.down();
   await new Promise((r) => setTimeout(r, 250));
-  check(await page.$('.seat--right .playerbox__main[data-holding]') !== null && await page.$('.winmenu') === null,
-        'a press under way fills the strip, and has opened nothing yet');
-  await shot('11c-holding.png');
+  check(await page.$('.winmenu') === null, 'a press under way has opened nothing yet');
   await page.waitForSelector('.winmenu', { timeout: 2000 });
   await page.mouse.up();
   await byText('Ron');

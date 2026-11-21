@@ -1235,7 +1235,6 @@ button {
 }
 
 .playerbox__riichi {
-  position: relative; overflow: hidden;
   display: grid; place-items: center;
   /* Takes whatever height the fixed-size box has left over: a bigger target,
      rather than a gap above it. */
@@ -1251,17 +1250,6 @@ button {
   border-color: var(--riichi); color: var(--riichi); background: #2a1519;
 }
 .playerbox__main:disabled .playerbox__riichi { opacity: 0.45; }
-/* A hold under way fills the strip from the left, done as the win opens. */
-.playerbox__riichi::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
-  transform: scaleX(0); transform-origin: left;
-}
-.playerbox__main[data-holding] .playerbox__riichi::before {
-  transform: scaleX(1);
-  transition: transform 500ms linear;
-}
 /* The strip's faces, stacked in one cell. With a riichi down they take
    turns, the stick first: opacity only, which a phone animates for free. */
 .playerbox__face {
