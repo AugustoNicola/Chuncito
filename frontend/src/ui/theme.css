@@ -1157,7 +1157,18 @@ button {
 .playerbox--dealer { border-color: var(--seat-dealer); }
 .playerbox--riichi { border-color: var(--riichi); }
 
+/* The whole box is one button: a tap is a riichi, a hold the win
+   (`useTapOrHold`). No text selection or callout on a long press. */
 .playerbox__main {
+  flex: 1 1 auto;
+  display: flex; flex-direction: column; gap: 2px;
+  min-height: 0;
+  width: 100%;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none; user-select: none;
+}
+.playerbox__info {
   display: grid;
   grid-template-columns: auto 1fr auto;
   grid-template-areas: 'wind name place' 'wind score place';
@@ -1224,7 +1235,8 @@ button {
 }
 
 .playerbox__riichi {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
+  position: relative; overflow: hidden;
+  display: grid; place-items: center;
   /* Takes whatever height the fixed-size box has left over: a bigger target,
      rather than a gap above it. */
   flex: 1 1 auto;
@@ -1238,7 +1250,34 @@ button {
 .playerbox__riichi--on {
   border-color: var(--riichi); color: var(--riichi); background: #2a1519;
 }
-.playerbox__riichi:disabled { opacity: 0.45; }
+.playerbox__main:disabled .playerbox__riichi { opacity: 0.45; }
+/* A hold under way fills the strip from the left, done as the win opens. */
+.playerbox__riichi::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  transform: scaleX(0); transform-origin: left;
+}
+.playerbox__main[data-holding] .playerbox__riichi::before {
+  transform: scaleX(1);
+  transition: transform 500ms linear;
+}
+/* The strip's faces, stacked in one cell. With a riichi down they take
+   turns, the stick first: opacity only, which a phone animates for free. */
+.playerbox__face {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex; align-items: center; gap: 6px;
+  line-height: 1;
+}
+.playerbox__riichi--on .playerbox__face--riichi { animation: playerbox-riichi 4s ease-in-out infinite; }
+.playerbox__riichi--on .playerbox__face--hint   { animation: playerbox-hint 4s ease-in-out infinite; }
+@keyframes playerbox-riichi { 0%, 40% { opacity: 1; } 50%, 90% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes playerbox-hint   { 0%, 40% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .playerbox__riichi--on .playerbox__face--riichi { animation: none; }
+  .playerbox__riichi--on .playerbox__face--hint   { animation: none; opacity: 0; }
+}
 /* A riichi stick: white bar, red dot -- the thing on the table. */
 .playerbox__stick {
   width: 26px; height: 6px; flex: none;

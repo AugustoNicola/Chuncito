@@ -187,6 +187,10 @@ try {
     button.click();
   }, text);
 
+  // A player box: a tap is a riichi, a hold (a press past HOLD_MS, 500 ms)
+  // opens the win screen.
+  const hold = (seat) => page.click(`${seat} .playerbox__main`, { delay: 800 });
+
   // Seats the table with guests, through the seat picker: type, then take the
   // guest option. (Registered players are covered in the server section.)
   const seatGuests = async (list) => {
@@ -527,7 +531,18 @@ try {
   await shot('11-table.png');
 
   // --- a riichi takes 1000 and puts a stick on the table ---
-  await page.click('.seat--right .playerbox__riichi');
+  const faces = () => page.$$eval('.seat--right .playerbox__face', (els) => els.map((e) => e.textContent));
+  const stripOff = await faces();
+  check(JSON.stringify(stripOff) === '["Hold for win"]', `the box's strip says to hold for a win (got ${JSON.stringify(stripOff)})`);
+  await page.click('.seat--right .playerbox__main');
+  check(await page.$('.winmenu') === null && await page.$('.seat--right .playerbox--riichi') !== null,
+        'a tap on a box declares riichi, and opens nothing');
+  // Declared, the strip takes turns: the stick and "Riichi", then the hint.
+  const stripOn = await faces();
+  const turns = await page.$$eval('.seat--right .playerbox__face',
+                                  (els) => els.map((e) => getComputedStyle(e).animationName));
+  check(JSON.stringify(stripOn) === '["Riichi","Hold for win"]' && turns.every((n) => n.startsWith('playerbox-')),
+        `a riichi strip alternates the stick and the hint (got ${JSON.stringify({ stripOn, turns })})`);
   const afterRiichi = await scores();
   check(afterRiichi[1] === '24,000', `riichi takes 1000 (got ${afterRiichi[1]})`);
   check(JSON.stringify(await places()) === JSON.stringify(['1st', '4th', '2nd', '3rd']),
@@ -554,8 +569,17 @@ try {
   check(stacked, 'the counters are on their own lines');
 
   // --- a manual win pays out, sticks included ---
-  await page.click('.seat--right .playerbox__main');
-  await page.waitForSelector('.winmenu');
+  // Held by hand, to see it under way: the strip fills, then the win opens
+  // while the finger is still down.
+  const betoBox = await (await page.$('.seat--right .playerbox__main')).boundingBox();
+  await page.mouse.move(betoBox.x + betoBox.width / 2, betoBox.y + betoBox.height / 2);
+  await page.mouse.down();
+  await new Promise((r) => setTimeout(r, 250));
+  check(await page.$('.seat--right .playerbox__main[data-holding]') !== null && await page.$('.winmenu') === null,
+        'a press under way fills the strip, and has opened nothing yet');
+  await shot('11c-holding.png');
+  await page.waitForSelector('.winmenu', { timeout: 2000 });
+  await page.mouse.up();
   await byText('Ron');
   await page.evaluate(() => {
     const field = [...document.querySelectorAll('.field')].find(
@@ -749,7 +773,7 @@ try {
   // The integration that matters: the winds come from the match rather than
   // being asked for again, and the seat wind is what tells the engine the
   // winner is dealer.
-  await page.click('.seat--left .playerbox__main');    // Dani wins
+  await hold('.seat--left');    // Dani wins
   await page.waitForSelector('.winmenu');
   const tilesLocked = await page.$eval('.winmenu__tiles', (el) => el.disabled);
   check(tilesLocked, 'the tile builder is locked until a ron has a discarder');
@@ -955,7 +979,7 @@ try {
         `the match is restored from IndexedDB (got ${JSON.stringify(afterReload)})`);
 
   // --- multiple ron: the winner is chosen, never assumed ---
-  await page.click('.seat--bottom .playerbox__main');   // Ana
+  await hold('.seat--bottom');   // Ana
   await page.waitForSelector('.winmenu');
   const seatField = async (label) => page.evaluate((l) => {
     const field = [...document.querySelectorAll('.field')].find(
@@ -1042,7 +1066,7 @@ try {
         `the further winner is paid her hand alone (got ${afterMulti[0]})`);
 
   // --- a scored hand can be staged, so a double ron can mix both routes ---
-  await page.click('.seat--right .playerbox__main');    // Beto
+  await hold('.seat--right');    // Beto
   await page.waitForSelector('.winmenu');
   await page.evaluate(() => {
     const field = [...document.querySelectorAll('.field')].find(
@@ -1289,7 +1313,7 @@ try {
   await shot('31-sanma-table.png');
 
   // A 1 han 30 fu non-dealer tsumo: 500 + 300, the third payer is gone.
-  await page.click('.seat--top .playerbox__main');       // Beto
+  await hold('.seat--top');       // Beto
   await page.waitForSelector('.winmenu');
   await byText('Tsumo');
   await byText('1');
@@ -1305,7 +1329,7 @@ try {
         `the dealer pays 500 and the other 300 (got ${JSON.stringify(await scores())})`);
 
   // The same tanyao as the unit test, with two Norths pulled, entered as tiles.
-  await page.click('.seat--left .playerbox__main');      // Cami
+  await hold('.seat--left');      // Cami
   await page.waitForSelector('.winmenu');
   await byText('Tsumo');
   await byText('Enter the hand and score it');
@@ -1576,7 +1600,7 @@ try {
   // A yaku new to the winner is marked on the score. Beto has no finished
   // match yet, so every yaku of the reference hand is a first.
   const scoreBeto = async () => {
-    await page.click('.seat--bottom .playerbox__main');
+    await hold('.seat--bottom');
     await page.waitForSelector('.winmenu');
     await byText('Tsumo');
     await byText('Enter the hand and score it');
@@ -1660,8 +1684,8 @@ try {
 
   // East declares riichi and wins with HAND: Riichi is on the wall, so its
   // line is worth 3 -- riichi 3, menzen tsumo, pinfu, tanyao, sanshoku 2.
-  await page.click('.seat--bottom .playerbox__riichi');
   await page.click('.seat--bottom .playerbox__main');
+  await hold('.seat--bottom');
   await page.waitForSelector('.winmenu');
   await byText('Tsumo');
   await byText('Enter the hand and score it');
@@ -1777,7 +1801,7 @@ try {
   check(await page.$('.table') !== null && await at() === '/match',
         `a back gesture at the table does not leave the match (at ${await at()})`);
   // A half-entered hand survives one too.
-  await page.click('.seat[data-seat="1"] .playerbox__main');
+  await hold('.seat[data-seat="1"]');
   await page.waitForSelector('.winmenu');
   await page.goBack(); await settle();
   check(await page.$('.winmenu') !== null, 'a back gesture does not close the win menu');
