@@ -223,6 +223,12 @@ button {
   gap: 10px;
 }
 
+/* The calculator is one screen tall and no taller: the hand scrolls inside
+   its box when it outgrows it, rather than pushing the keys down the page
+   while they are being pressed. Landscape sets its own (below). */
+.app--hand { height: 100dvh; min-height: 0; overflow-y: auto; }
+.app--hand .handdisplay { flex: 0 1 auto; overflow-y: auto; }
+
 .handdisplay__empty { margin: auto; color: var(--text-faint); font-size: 0.9rem; }
 .handdisplay__tiles { display: flex; flex-wrap: wrap; gap: 5px; align-items: flex-end; }
 .handdisplay__melds { display: flex; flex-wrap: wrap; gap: 14px; }

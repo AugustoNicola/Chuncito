@@ -5,6 +5,7 @@
  * Melds render the way they sit on a real table: a called meld shows one tile
  * turned sideways, and a concealed kan shows its two outer tiles face down.
  */
+import { useLayoutEffect, useRef } from 'react';
 import { Tile } from '../../ui/Tile';
 import type { DeclaredMeld, Tile as TileAtom } from '../../scorer/types';
 import { concealedForDisplay, type HandState } from './handState';
@@ -34,12 +35,14 @@ function MeldView({ meld, onRemove }: { meld: DeclaredMeld; onRemove: () => void
  * implicit. Without `onRemove` the tiles are plain images, not buttons -- a
  * summary can sit inside something clickable (the profile's best hand).
  */
-function IndicatorRow({ label, indicators, sanma, onRemove }: {
+function IndicatorRow({ part, label, indicators, sanma, onRemove }: {
+  /** Which part of the hand this is, for `HandDisplay` to scroll to. */
+  part: string;
   label: string; indicators: TileAtom[]; sanma: boolean; onRemove?: (i: number) => void;
 }) {
   if (indicators.length === 0) return null;
   return (
-    <div className="dorarow">
+    <div className="dorarow" data-part={part}>
       {/* "indicators" on a line of its own, so the tiles keep the row's width. */}
       <span className="dorarow__label">{label} <span className="dorarow__sub">indicators</span></span>
       {indicators.map((tile, i) => (
@@ -54,7 +57,7 @@ function IndicatorRow({ label, indicators, sanma, onRemove }: {
 function KitaRow({ count, onRemove }: { count: number; onRemove?: () => void }) {
   if (count === 0) return null;
   return (
-    <div className="dorarow">
+    <div className="dorarow" data-part="kita">
       <span className="dorarow__label">Kita</span>
       {Array.from({ length: count }, (_, i) => (
         <Tile key={i} face="n" onClick={onRemove} label="Pulled North — tap to put it back" />
@@ -93,8 +96,8 @@ export function HandSummary({ state }: { state: HandState }) {
           </span>
         ))}
       </div>
-      <IndicatorRow label="Dora" indicators={state.doraIndicators} sanma={state.sanma} />
-      <IndicatorRow label="Ura dora" indicators={state.uraIndicators} sanma={state.sanma} />
+      <IndicatorRow part="dora" label="Dora" indicators={state.doraIndicators} sanma={state.sanma} />
+      <IndicatorRow part="ura" label="Ura dora" indicators={state.uraIndicators} sanma={state.sanma} />
       <KitaRow count={state.kita} />
     </div>
   );
@@ -112,11 +115,33 @@ export function HandDisplay({
   const { sorted, winning } = concealedForDisplay(state);
   const empty = state.concealed.length === 0 && state.melds.length === 0;
 
+  // The box has a fixed share of the screen and scrolls when the hand
+  // outgrows it, so the keys below never move. Whatever a press just added
+  // is scrolled into sight, so a dora or a meld never lands out of view.
+  const root = useRef<HTMLDivElement>(null);
+  const counts = {
+    tiles: state.concealed.length, melds: state.melds.length,
+    dora: state.doraIndicators.length, ura: state.uraIndicators.length, kita: state.kita,
+  };
+  const before = useRef(counts);
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = counts;
+    const grew = (Object.keys(counts) as (keyof typeof counts)[]).find((k) => counts[k] > was[k]);
+    const box = root.current;
+    const part = grew && box?.querySelector(`[data-part="${grew}"]`);
+    if (!box || !part) return;
+    // By hand, not `scrollIntoView`, which would scroll the page as well.
+    const seen = box.getBoundingClientRect(), at = part.getBoundingClientRect();
+    if (at.bottom > seen.bottom) box.scrollTop += at.bottom - seen.bottom + 10;
+    else if (at.top < seen.top) box.scrollTop -= seen.top - at.top + 10;
+  });
+
   return (
-    <div className="handdisplay">
+    <div className="handdisplay" ref={root}>
       {empty && <p className="handdisplay__empty">Tap tiles below to build a hand.</p>}
 
-      <div className="handdisplay__tiles">
+      <div className="handdisplay__tiles" data-part="tiles">
         {sorted.map(({ tile, index }) => (
           <Tile key={index} face={tile} onClick={() => onRemoveConcealed(index)}
                 label={`Remove ${tile}`} />
@@ -128,16 +153,16 @@ export function HandDisplay({
       </div>
 
       {state.melds.length > 0 && (
-        <div className="handdisplay__melds">
+        <div className="handdisplay__melds" data-part="melds">
           {state.melds.map((meld, i) => (
             <MeldView key={i} meld={meld} onRemove={() => onRemoveMeld(i)} />
           ))}
         </div>
       )}
 
-      <IndicatorRow label="Dora" indicators={state.doraIndicators} sanma={state.sanma}
+      <IndicatorRow part="dora" label="Dora" indicators={state.doraIndicators} sanma={state.sanma}
                     onRemove={(i) => onRemoveDora(i, false)} />
-      <IndicatorRow label="Ura dora" indicators={state.uraIndicators} sanma={state.sanma}
+      <IndicatorRow part="ura" label="Ura dora" indicators={state.uraIndicators} sanma={state.sanma}
                     onRemove={(i) => onRemoveDora(i, true)} />
       <KitaRow count={state.kita} onRemove={onRemoveKita} />
     </div>

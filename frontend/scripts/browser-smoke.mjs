@@ -464,6 +464,41 @@ try {
   check(plainSpent, 'the plain five disables once a kan has taken every copy');
   await shot('06-dora.png');
 
+  // --- the keys never move: a hand too big for its box scrolls inside it ---
+  // A phone's height under the browser's own bars.
+  await page.setViewport({ width: 390, height: 740 });
+  await page.evaluate(() => {
+    [...document.querySelectorAll('button')].find((x) => x.textContent === 'Clear').click();
+  });
+  const armOn = async (label) => page.evaluate((l) => {
+    const b = [...document.querySelectorAll('.modebar__btn')].find((x) => x.textContent === l);
+    if (b.getAttribute('aria-pressed') !== 'true') b.click();
+  }, label);
+  const keysAt = () => page.$eval('.keyboard', (el) => Math.round(el.getBoundingClientRect().top));
+  const keysBefore = await keysAt();
+  const moved = [];
+  for (const t of ['m1', 'm9', 'p1', 'p9']) {
+    await armOn('Closed kan'); await page.click(`.keyboard [data-key="${t}"]`);
+    moved.push(await keysAt());
+  }
+  for (const t of ['e', 'e']) { await page.click(`.keyboard [data-key="${t}"]`); moved.push(await keysAt()); }
+  await armOn('Dora indicator');
+  for (const t of ['s1', 's2', 's3', 's4']) { await page.click(`.keyboard [data-key="${t}"]`); moved.push(await keysAt()); }
+  const big = await page.evaluate(() => {
+    const box = document.querySelector('.handdisplay');
+    const dora = box.querySelector('[data-part="dora"]').getBoundingClientRect();
+    const seen = box.getBoundingClientRect();
+    return {
+      overflows: box.scrollHeight > box.clientHeight + 1,
+      doraInSight: dora.bottom <= seen.bottom + 1 && dora.top >= seen.top - 1,
+      pageScrolled: window.scrollY + document.querySelector('.app--hand').scrollTop,
+    };
+  });
+  check(moved.every((y) => y === keysBefore) && big.overflows && big.doraInSight && big.pageScrolled === 0,
+        `the keys stay put while the hand outgrows its box, which scrolls to what was added (got ${JSON.stringify({ keysBefore, moved, big })})`);
+  await shot('06b-big-hand.png');
+  await page.setViewport({ width: 390, height: 844 });
+
   // ==================== match tracker ====================
 
   await page.goto('http://localhost:5199/', { waitUntil: 'domcontentloaded' });
