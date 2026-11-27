@@ -1100,7 +1100,17 @@ Asked in chat (2026-11-09), one commit each, in this order:
 
 ## Picking this up cold
 
-**State as of 2026-11-13** (the Backlog section above has the detail):
+**State as of 2026-11-27** (the Backlog section above has the detail):
+
+- 2026-11-27, not pushed: a player box is tap for riichi, hold (500 ms) for
+  the win, its strip "Hold for win" alternating with the stick while in
+  riichi (`useTapOrHold` in `TableView.tsx`); agari-yame in All Last
+  (`endCheck`); the calculator is one screen tall and its hand box scrolls,
+  so the keys never move; the tile SVGs moved from `public/tiles` into the
+  bundle (`src/ui/tiles`, `tileArt.ts`) so they are fingerprinted and
+  cached `immutable` -- from `public/` they were `no-cache`, and a phone
+  re-checking ~40 of them over a bad connection was the likely cause of
+  tiles not drawing in the calculator until a reload. Frontend only.
 
 - 2026-11-13: chart legend two-and-two on a narrow screen; no sanshoku
   doujun on a sanma Tiktok wall. Frontend only, pushed.

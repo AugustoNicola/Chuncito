@@ -49,7 +49,7 @@ frontend/src/features/match/ match tracker: seats + scoring + matchState (pure),
 frontend/src/features/players/ the Players screen and the cached player list
 frontend/src/features/history/ match list (filters live in the URL) and match review;
                              a played match is entered with SetupScreen's onEnter
-frontend/src/ui/             Tile, theme.css
+frontend/src/ui/             Tile, theme.css, tiles/ (the SVGs, bundled: `tileArt.ts`)
 frontend/scripts/            browser-smoke.mjs, the real-browser end-to-end test
 backend/app/                 FastAPI: settings (dev/main target), db, models (the
                              tables), schemas (the wire format = MatchRows), store

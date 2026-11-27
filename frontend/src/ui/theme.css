@@ -1344,15 +1344,15 @@ button {
   width: 0.74em; height: 1em;
   flex: none;
   background-color: currentColor;
-  -webkit-mask: url('/tiles/r.svg') center / contain no-repeat;
-  mask: url('/tiles/r.svg') center / contain no-repeat;
+  -webkit-mask: url('./tiles/r.svg') center / contain no-repeat;
+  mask: url('./tiles/r.svg') center / contain no-repeat;
 }
 .centre__logo {
   width: 1.05em; height: 1.4em;
   flex: none;
   background-color: currentColor;
-  -webkit-mask: url('/tiles/r.svg') center / contain no-repeat;
-  mask: url('/tiles/r.svg') center / contain no-repeat;
+  -webkit-mask: url('./tiles/r.svg') center / contain no-repeat;
+  mask: url('./tiles/r.svg') center / contain no-repeat;
 }
 .centre__counters { display: flex; flex-direction: column; gap: 2px; align-items: center; }
 .centre__counter {

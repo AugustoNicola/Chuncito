@@ -6,6 +6,7 @@
  * the face can be tinted or swapped for theming later.
  */
 import type { Tile as TileAtom } from '../scorer/types';
+import { tileArt } from './tileArt';
 
 export type TileFace = TileAtom | 'back' | 'blank';
 
@@ -36,11 +37,11 @@ export function Tile({ face, rotated, disabled, winning, onClick, label, keyTile
   ].filter(Boolean).join(' ');
 
   const layers = face === 'back'
-    ? <img className="tile__face" src="/tiles/back.svg" alt="" />
+    ? <img className="tile__face" src={tileArt('back')} alt="" />
     : (
       <>
-        <img className="tile__face" src="/tiles/front.svg" alt="" />
-        {face !== 'blank' && <img className="tile__glyph" src={`/tiles/${face}.svg`} alt="" />}
+        <img className="tile__face" src={tileArt('front')} alt="" />
+        {face !== 'blank' && <img className="tile__glyph" src={tileArt(face)} alt="" />}
       </>
     );
 

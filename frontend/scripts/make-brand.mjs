@@ -34,7 +34,7 @@ const RAISED = token('bg-raised');
 const FONT = token('font');
 
 // The glyph, recoloured. It is drawn inside the tile's 300 x 400 box.
-const glyph = readFileSync(join(pub, 'tiles/r.svg'), 'utf8')
+const glyph = readFileSync(join(root, 'src/ui/tiles/r.svg'), 'utf8')
   .replace(/fill:#[0-9a-f]{6}/gi, `fill:${ACCENT}`);
 const glyphUrl = `data:image/svg+xml;base64,${Buffer.from(glyph).toString('base64')}`;
 

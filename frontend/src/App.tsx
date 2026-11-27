@@ -38,6 +38,7 @@ import { PinForm, SyncPanel } from './features/match/SyncPanel';
 import { PlayersScreen } from './features/players/PlayersScreen';
 import { ProfileScreen } from './features/players/ProfileScreen';
 import { MatchList } from './features/history/MatchList';
+import { tileArt } from './ui/tileArt';
 import { MatchReview } from './features/history/MatchReview';
 import {
   type ServerMatch, matchesInProgress, queueMatch, resumeFromServer, sessionLocked, startSync,
@@ -271,7 +272,7 @@ function HomeCard({ label, art, onClick }: { label: string; art: string; onClick
         {ART[art]!.map((tile) => (
           <span key={tile} className="home__tile">
             <span className="home__glyph"
-                  style={{ maskImage: `url(/tiles/${tile}.svg)`, WebkitMaskImage: `url(/tiles/${tile}.svg)` }} />
+                  style={{ maskImage: `url("${tileArt(tile)}")`, WebkitMaskImage: `url("${tileArt(tile)}")` }} />
           </span>
         ))}
       </span>

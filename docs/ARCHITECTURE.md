@@ -124,7 +124,7 @@ The `.pl` files are imported directly from there by `prologSource.ts` (Vite
 
 ## Tile artwork
 
-`frontend/public/tiles/` holds [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles),
+`frontend/src/ui/tiles/` (bundled, so fingerprinted and cached for good; `tileArt.ts`) holds [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles),
 CC0 1.0 (public domain, no attribution required — `LICENSE.md` is kept alongside).
 Files are renamed to the engine's atom names (`Man5-Dora` → `m5R`, `Ton` → `e`,
 `Haku` → `wh`, …) so a tile's atom *is* its asset path, and run through svgo
