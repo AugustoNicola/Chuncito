@@ -1102,7 +1102,7 @@ Asked in chat (2026-11-09), one commit each, in this order:
 
 **State as of 2026-11-27** (the Backlog section above has the detail):
 
-- 2026-11-27, not pushed: a player box is tap for riichi, hold (500 ms) for
+- 2026-11-27, pushed: a player box is tap for riichi, hold (500 ms) for
   the win, its strip "Hold for win" alternating with the stick while in
   riichi (`useTapOrHold` in `TableView.tsx`); agari-yame in All Last
   (`endCheck`); the calculator is one screen tall and its hand box scrolls,
