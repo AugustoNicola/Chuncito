@@ -177,7 +177,8 @@ Verified before Phase 3:
       `end_reason` and `situation_flags`.
 
 Deferred out of Phase 2:
-- [ ] Agari-yame (the leading dealer choosing to end it) — not wanted for now
+- [x] Agari-yame (2026-11-27), automatic as in Mahjong Soul: a dealer win in
+      All Last that leaves the dealer 1st ends the match (see `endCheck`)
 - [x] Landscape layout for the table on a phone (2026-11-09)
 - [ ] A "who am I" seat, to put the phone's owner at the bottom of the table
 
@@ -1266,7 +1267,7 @@ Still open, none of it blocking:
   server) and a high (Vite's dev server): dev tools only, not in the deployed
   build — `npm audit --omit=dev` shows just the two react-router ones.
 
-- Agari-yame; landscape/tablet layout for the table; a "who am I" seat so the
+- Landscape/tablet layout for the table; a "who am I" seat so the
   phone's owner sits at the bottom rather than seat 1.
 - The centre-box logo is the chun glyph used as a CSS mask, standing in for a
   real red dragon mark.

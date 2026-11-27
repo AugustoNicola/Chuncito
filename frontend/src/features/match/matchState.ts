@@ -466,26 +466,38 @@ function deltaFor(input: HandInput, state: MatchState, dealer: Seat, potBefore: 
  * has reached the goal score -- on into one more wind, as sudden death: it ends
  * the moment a hand puts somebody at the goal, or when that wind runs out
  * (South 4 for an East match, West 4 for a South one; round 3 in sanma).
+ *
+ * A dealer who wins All Last and comes out of it 1st ends the match there
+ * rather than repeating -- agari-yame, as Mahjong Soul plays it: in the final
+ * round once that puts them at the goal, and at the extra wind's hard stop
+ * regardless. (Inside sudden death the goal already ended it.) A dealer who
+ * is not 1st after the win repeats as usual, and so does one who stayed
+ * tenpai through a draw: Mahjong Soul has no tenpai-yame.
+ *
+ * `dealerWon` is the dealer's seat when the dealer is among this hand's
+ * winners, otherwise null.
  */
 function endCheck(
-  scores: Delta, round: Round, config: MatchConfig, dealerPassed: boolean,
+  scores: Delta, round: Round, config: MatchConfig, dealerPassed: boolean, dealerWon: Seat | null,
 ): EndReason | null {
   if (scores.some((score) => score < 0)) return 'bust';
 
   const reached = scores.some((score) => score >= config.goalScore);
   const final = finalRound(config.length, config.players);
+  // Ties by seat, as the final placements break them.
+  const dealerTop = dealerWon !== null && placements(scores, [])[0]!.seat === dealerWon;
 
   if (isSuddenDeath(round, config.length)) {
     // Already past the nominal end: any hand that puts somebody over finishes it.
     if (reached) return 'final_round';
     // The extra wind is the only one: its last round is the hard stop.
-    if (isExtensionEnd(round, config.length, config.players) && dealerPassed) return 'final_round';
+    if (isExtensionEnd(round, config.length, config.players) && (dealerPassed || dealerTop)) return 'final_round';
     return null;
   }
 
   const atFinal = windIndex(round.wind) === windIndex(final.wind) && round.number === final.number;
-  if (atFinal && dealerPassed) return reached ? 'final_round' : null;
-  return null;
+  if (!atFinal || !reached) return null;
+  return dealerPassed || dealerTop ? 'final_round' : null;
 }
 
 /** Notes on the adjustments `settleTable` writes, which is how undo finds them. */
@@ -622,7 +634,8 @@ export function recordHand(state: MatchState, input: HandInput, now = new Date()
   const scores = applyDelta(state.scores, deltaOf(players, (s) => delta[s] - paid[s]));
 
   const repeats = dealerRepeats(input, dealer);
-  const endReason = endCheck(scores, state.round, state.config, !repeats);
+  const dealerWon = input.kind === 'win' && input.wins.some((w) => w.winner === dealer) ? dealer : null;
+  const endReason = endCheck(scores, state.round, state.config, !repeats, dealerWon);
   // A hand that ends the match leaves the round where it was: there is no
   // next round, and advancing would name one that was never played ("East 4
   // -> South 1" on an East match's last hand).
@@ -841,7 +854,9 @@ export function continueAsSouth(state: MatchState, rng: Rng = Math.random): Matc
   if (!row) return null;
   const played: Round = { wind: row.roundWind, number: row.roundNumber };
   const repeats = rowRepeats(row, players);
-  if (endCheck(next.scores, played, config, !repeats)) return null;
+  const dealer = dealerOf(played, players);
+  const dealerWon = row.wins.some((w) => w.winnerSeat === dealer) ? dealer : null;
+  if (endCheck(next.scores, played, config, !repeats, dealerWon)) return null;
   return { ...next, round: repeats ? played : nextRound(played, players) };
 }
 

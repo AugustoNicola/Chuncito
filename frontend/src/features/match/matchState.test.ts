@@ -332,15 +332,50 @@ describe('ending the match', () => {
     expect(s.status).toBe('finished');
   });
 
-  it('keeps playing in the final round while the dealer repeats', () => {
-    let s = start({ length: 'east' });
-    s = adjustScore(s, 3, 10000, '');
+  /** An East match at East 4, after a win by each of East 1-3's non-dealers off seat 0. */
+  const toEast4 = (lead: { seat: Seat; by: number }) => {
+    let s = adjustScore(start({ length: 'east' }), lead.seat, lead.by, '');
     for (let i = 0; i < 3; i++) s = play(s, win(((i + 1) % 4) as Seat, i as Seat, { dealIn: 0 }));
     expect(s.round).toEqual({ wind: 'este', number: 4 });
-    s = play(s, win(3, 3, { dealIn: 0 }));    // dealer wins East 4
+    return s;
+  };
+
+  it('ends All Last on a dealer win that leaves the dealer 1st: agari-yame, as Mahjong Soul', () => {
+    const s = play(toEast4({ seat: 3, by: 10000 }), win(3, 3, { dealIn: 0 }));
+    expect(s.status).toBe('finished');
+    expect(s.endReason).toBe('final_round');
+    expect(s.round).toEqual({ wind: 'este', number: 4 });
+  });
+
+  it('repeats All Last when the dealer wins but is not 1st after it', () => {
+    const s = play(toEast4({ seat: 1, by: 20000 }), win(3, 3, { dealIn: 0 }));
     expect(s.status).toBe('in_progress');
     expect(s.round).toEqual({ wind: 'este', number: 4 });
     expect(s.honba).toBe(1);
+  });
+
+  it('repeats All Last for a dealer 1st and tenpai through a draw: no tenpai-yame', () => {
+    const s = play(toEast4({ seat: 3, by: 10000 }), { kind: 'exhaustiveDraw', tenpai: [3] });
+    expect(s.status).toBe('in_progress');
+    expect(s.round).toEqual({ wind: 'este', number: 4 });
+  });
+
+  it('plays on after a dealer win in 1st short of the goal, as any All Last would', () => {
+    let s = start({ length: 'east' });
+    for (let i = 0; i < 3; i++) s = play(s, { kind: 'exhaustiveDraw', tenpai: [] });
+    s = play(s, win(3, 3, { dealIn: 0, han: 1 }));    // 1,500 + 900 honba: 27,400
+    expect(s.scores[3]).toBe(27400);
+    expect(s.status).toBe('in_progress');
+    expect(s.round).toEqual({ wind: 'este', number: 4 });
+  });
+
+  it('ends the extra wind’s last round on a dealer win in 1st, goal or not', () => {
+    const atSouth4 = (): MatchState => ({ ...start({ length: 'east' }), round: { wind: 'sur', number: 4 } });
+    const top = play(atSouth4(), win(3, 3, { dealIn: 0, han: 1 }));
+    expect(top.status).toBe('finished');
+    const behind = play(adjustScore(atSouth4(), 0, 2000, ''), win(3, 3, { dealIn: 1, han: 1 }));
+    expect(behind.status).toBe('in_progress');
+    expect(behind.round).toEqual({ wind: 'sur', number: 4 });
   });
 });
 
