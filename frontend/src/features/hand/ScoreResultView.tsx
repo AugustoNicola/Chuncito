@@ -227,12 +227,9 @@ export function ScoreResultView({
           a limit hand's fire is the first thing on the screen. */}
       <div className={`score__result${part(steps.result, 'pop')}`} ref={resultRef}>
       {/* An ordinary hand has no title, but in a match it keeps a title's
-          room, so where the yaku start never tells a mangan from less. */}
-      {!title && reveal && (
-        <div className="blaze score__notitle" data-tier="mangan" aria-hidden="true">
-          <div className="score__title">&nbsp;</div>
-        </div>
-      )}
+          room, half above its totals and half below, so where the yaku
+          start never tells a mangan from less. */}
+      {!title && reveal && <div className="score__notitle" aria-hidden="true" />}
       {title && (
         // The title stands in front of its own fire; only limit hands have a
         // title, so an ordinary hand never pays for the flames -- nor one
@@ -273,6 +270,7 @@ export function ScoreResultView({
           </span>
         )}
       </div>
+      {!title && reveal && <div className="score__notitle" aria-hidden="true" />}
       </div>
 
       <div className={`score__yakus${part(real.length + extras.length > 0 ? 1 : steps.fu, 'fade')}`}>

@@ -479,8 +479,11 @@ button {
 }
 /* The fu lines and the wall: one part too, arriving together after the yaku. */
 .score__fulines { display: block; }
-/* A title's room, held empty for an ordinary hand in a match (as a mangan's). */
-.score__notitle { visibility: hidden; }
+/* A title's room, held empty for an ordinary hand in a match: a mangan's
+   blaze (room for its fire, 2.2rem x its --heat of 0.7, over a 2.8rem title
+   at line-height 1.1), shared out above and below the totals -- each half
+   less the gap it brings. */
+.score__notitle { height: calc((2.2rem * 0.7 + 2.8rem * 1.1 - 16px) / 2); }
 
 .score__hanfu {
   font-size: 1.15rem;

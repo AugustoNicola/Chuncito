@@ -187,12 +187,13 @@ try {
     button.click();
   }, text);
 
-  // Where a score's totals start, below its hand: the same for a mangan and
-  // for less in a match, so the reveal cannot be read off the layout. (What
-  // follows differs with the hand anyway: a split, honba.)
+  // Where a score's yaku start, below its hand, less its totals (which
+  // differ with the hand anyway: a split, honba): the same for a mangan and
+  // for less in a match, so the reveal cannot be read off the layout.
   const yakusGap = () => page.$eval('.score', (s) => Math.round(
-    s.querySelector('.score__totals').getBoundingClientRect().top
-    - s.querySelector('.handsummary').getBoundingClientRect().bottom));
+    s.querySelector('.score__yakus').getBoundingClientRect().top
+    - s.querySelector('.handsummary').getBoundingClientRect().bottom
+    - s.querySelector('.score__totals').getBoundingClientRect().height));
   let plainGap = null;
 
   // A player box: a tap is a riichi, a hold (a press past HOLD_MS, 500 ms)
@@ -1720,7 +1721,7 @@ try {
         'NEW is in the yakuman gold');
   const manganGap = await yakusGap();
   check(plainGap !== null && Math.abs(manganGap - plainGap) <= 1,
-        `a mangan's totals start where a 4 han hand's do (got ${manganGap} and ${plainGap})`);
+        `a mangan's yaku start where a 4 han hand's do, its totals aside (got ${manganGap} and ${plainGap})`);
   await shot('54-new-yaku.png');
   await byText('Record this hand');
   await page.waitForSelector('.confirm');
