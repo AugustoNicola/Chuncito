@@ -1,9 +1,8 @@
 /**
  * Fire round the edges of the screen, for a limit hand: the title's fire
  * (`fire.ts`) with the screen's own edges as the heat source instead of a
- * word's letters. Hottest at the edge, cooling inwards -- furthest from the
- * bottom, where flames rise, least from the top -- in the tier's colours and
- * at its strength (--heat for how far in, --fire for how fierce).
+ * word's letters, every edge burning in towards the middle as the bottom
+ * one does -- the same fire, turned -- in the tier's colours.
  *
  * Kept cheap for a full screen on a phone: no heat texture (the heat is a
  * sum, worked out per pixel), drawn at under one canvas pixel per CSS pixel
@@ -11,6 +10,11 @@
  * reach leaves at once, which is nearly all the middle of the screen.
  */
 import { compile, noiseBytes, parseColour } from './fire';
+
+/** How fierce: a haneman's title (theme.css's --fire for it). */
+const FIRE = 0.35;
+/** How far in the heat reaches, CSS px: about two thirds of a haneman title's. */
+const REACH = 38;
 
 const VERTEX = `
 attribute vec2 aPos;
@@ -30,7 +34,7 @@ uniform sampler2D uNoise;
 uniform vec2 uSize;     // the screen, CSS pixels
 uniform float uTime;
 uniform float uFire;
-uniform vec3 uReach;    // how far the heat reaches in: bottom, top, sides (CSS px)
+uniform float uReach;   // how far in from an edge the heat reaches (CSS px)
 uniform vec3 uDeep;
 uniform vec3 uMid;
 uniform vec3 uHot;
@@ -55,28 +59,17 @@ float fbm(vec2 p) {
   v += 0.0625 * noise2(p * 8.3 + vec2(3.1, 7.7)).r;
   return v / 0.9375;
 }
-// 1 at an edge, cooling to nothing over that edge's reach.
-float heatAt(vec2 p) {
-  float b = 1.0 - p.y / uReach.x;
-  float t = 1.0 - (uSize.y - p.y) / uReach.y;
-  float s = 1.0 - min(p.x, uSize.x - p.x) / uReach.z;
-  return clamp(max(max(b, t), s), 0.0, 1.0);
-}
-
-void main() {
-  vec2 p = vUv * uSize;   // CSS pixels, y up
-  // Out of every flame's reach, bend included: nothing to draw.
-  float slack = 40.0;
-  if (p.y > uReach.x + slack && uSize.y - p.y > uReach.y + slack
-      && min(p.x, uSize.x - p.x) > uReach.z + slack) {
-    gl_FragColor = vec4(0.0);
-    return;
-  }
-  vec2 q = p / 36.0;
-  vec2 rise = vec2(sin(uTime * 0.7 + p.y * 0.017) * 0.4, -uTime * 1.4);
+// One edge's fire, in that edge's own frame: u along it, v inwards from it
+// -- the bottom edge's fire, turned to face the middle from any side. Each
+// edge is offset in the noise so no two burn alike. Premultiplied colour.
+vec4 edgeFire(float u, float v, float seed) {
+  vec2 p = vec2(u + seed, v);
+  vec2 q = p / 30.0;
+  vec2 rise = vec2(sin(uTime * 0.7 + v * 0.02) * 0.4, -uTime * 1.4);
   vec2 warp = fbm2(q + rise) - 0.5;
-  float near = heatAt(p);
-  float heat = heatAt(p + warp * mix(40.0, 5.0, near));
+  float near = clamp(1.0 - v / uReach, 0.0, 1.0);
+  // The heat, bent: hardly at the edge, more the further in.
+  float heat = clamp(1.0 - (v + warp.y * mix(28.0, 4.0, near)) / uReach, 0.0, 1.0);
   float n = fbm(q * 2.3 + warp * 2.0 + vec2(0.0, -uTime * 2.8));
   float t = heat * (0.12 + 1.45 * n) * mix(0.72, 1.0, uFire);
 
@@ -87,7 +80,22 @@ void main() {
   col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, mix(0.3, 1.0, uFire));
   float haze = 0.25 * smoothstep(0.1, 0.29, t) * (1.0 - edge);
   float strength = mix(0.6, 1.0, uFire);
-  gl_FragColor = vec4(col * edge + uDeep * 0.5 * haze, edge + haze * 0.5) * strength;
+  return vec4(col * edge + uDeep * 0.5 * haze, edge + haze * 0.5) * strength;
+}
+// One flame over another, premultiplied.
+vec4 over(vec4 top, vec4 under) { return top + under * (1.0 - top.a); }
+
+void main() {
+  vec2 p = vUv * uSize;   // CSS pixels, y up
+  float reach = uReach + 30.0;   // and the bend's slack
+  vec4 col = vec4(0.0);
+  // Only the edges in reach: one along a side, two in a corner, none in the
+  // middle of the screen, which is most of it.
+  if (p.y < reach) col = over(col, edgeFire(p.x, p.y, 0.0));
+  if (uSize.y - p.y < reach) col = over(col, edgeFire(uSize.x - p.x, uSize.y - p.y, 311.0));
+  if (p.x < reach) col = over(col, edgeFire(uSize.y - p.y, p.x, 547.0));
+  if (uSize.x - p.x < reach) col = over(col, edgeFire(p.y, uSize.x - p.x, 829.0));
+  gl_FragColor = col;
 }`;
 
 /** Starts the frame on `canvas` (fixed over the screen), coloured from `palette`. Returns the stop. */
@@ -126,12 +134,12 @@ export function startFrameFire(canvas: HTMLCanvasElement, palette: HTMLElement):
   gl.uniform3fv(u('uDeep'), parseColour(cs.getPropertyValue('--limit-b')));
   gl.uniform3fv(u('uMid'), parseColour(cs.getPropertyValue('--limit')));
   gl.uniform3fv(u('uHot'), parseColour(cs.getPropertyValue('--limit-a')));
-  const fire = Math.min(1, Math.max(0, parseFloat(cs.getPropertyValue('--fire')) || 1));
-  const heat = parseFloat(cs.getPropertyValue('--heat')) || 1;
+  // Every limit's frame burns alike, as fierce as a haneman's title (its
+  // colours are the tier's), and a little shallower: the frame's room is set
+  // aside in the score's padding (--score-pad in theme.css).
+  const fire = FIRE;
   gl.uniform1f(u('uFire'), fire);
-  // In from the bottom furthest, as flames rise; from the top least, so the
-  // hand's tiles stay clear.
-  gl.uniform3f(u('uReach'), 64 * heat, 18 * heat, 22 * heat);
+  gl.uniform1f(u('uReach'), REACH);
   const speed = 0.55 + 0.6 * fire;
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

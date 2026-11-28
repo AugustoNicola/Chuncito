@@ -393,7 +393,19 @@ button {
 
 /* ---------- score screen ---------- */
 
-.score { display: flex; flex-direction: column; gap: 16px; padding: 8px 4px; }
+/* A limit hand's fire round the screen (`frameFire.ts`) takes some 30px in
+   from each edge: the score keeps clear of it -- every score, so how far in
+   it sits never tells a limit hand from less while it is revealed. Sideways
+   only where the screen's edges are near, on a phone. */
+.score {
+  --score-pad-x: 4px;
+  --score-pad-y: 26px;
+  display: flex; flex-direction: column; gap: 16px;
+  padding: var(--score-pad-y) var(--score-pad-x) 8px;
+}
+@media (max-width: 640px) {
+  .score { --score-pad-x: 22px; }
+}
 
 /*
  * Each limit tier gets its own two-stop ramp, used as gradient text for both
@@ -1640,8 +1652,9 @@ button {
    inside the column's padding and the score's own 4px. */
 .score__actions {
   position: sticky; bottom: 0; z-index: 5;
-  margin: 0 -14px calc(-18px - env(safe-area-inset-bottom));
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  margin: 0 calc(-10px - var(--score-pad-x)) calc(-18px - env(safe-area-inset-bottom));
+  padding: 10px calc(10px + var(--score-pad-x))
+    calc(10px + var(--score-pad-y) - 8px + env(safe-area-inset-bottom));
   background: var(--bg);
   border-top: 1px solid var(--border);
 }
