@@ -1109,7 +1109,31 @@ Asked in chat (2026-11-09), one commit each, in this order:
   complete); the browser test works on Firefox 161 (`history.back()` in
   place of `page.goBack()`, which times out on the blocked navigation).
   Protest Revolution for the limit names was tried and dropped at the
-  user's request -- don't bring it back unprompted.
+  user's request -- don't bring it back unprompted. Then, also not pushed:
+  - **Trade Winds** letters the limit names (score title, burning Best
+    hand, timeline/confirm level, history corner), the score's yaku rows
+    and its han·fu and total; bundled as `src/ui/fonts/chuncito-limit.woff2`,
+    cut to Latin-1 and renamed "Chuncito Limit" because the OFL reserves
+    "Trade Winds" for the unmodified font. Two-word titles always break in
+    two (`max-width: 7em`); the gradient title is padded so a Y's tail shows.
+  - A counted yakuman is shown as **Yakuman** everywhere (no kazoe tier;
+    the history filter's rank 5 reads "Yakuman"). Yakuman yaku lines are gold.
+  - **The score reveal** (`useReveal` in `ScoreResultView`): in a match, and
+    in a hand reviewed from one, the hand alone, then a yaku a second in a
+    glow-and-streak burst, the fu faded in, the result in a burst of its
+    tier's colour (centred on the total via `--burst-y`), the buttons. Any
+    tap or key skips it; the skipping tap's click is swallowed only on the
+    score's buttons. Every hand keeps a yakuman-sized title room
+    (`.score__titleroom`) so the layout gives nothing away; a hand under
+    mangan is titled "Ron"/"Tsumo" there, without fire. The plain
+    calculator is unchanged.
+  - The limit frame flares in with the result (`.limitframe--arrive`) and
+    flickers; the flare behind a limit total is much louder and reaches the
+    screen's edge. A fire frame round the screen was tried and reverted at
+    the user's request.
+  - Honba are in the score's total and split; the pill keeps "+300 due to
+    1 honba". The winner's line sits under the total. No divider between
+    the yaku and the dora lines.
 
 - 2026-11-27, pushed: a player box is tap for riichi, hold (500 ms) for
   the win, its strip "Hold for win" alternating with the stick while in
