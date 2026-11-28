@@ -756,20 +756,16 @@ button {
   :root[data-all-last] body::after { animation: none; }
 }
 
-/* The same frame round a limit hand's score, in its tier's colour: green for
-   a mangan, gold for a yakuman. Over All Last's, while a hand is reviewed. */
-.limitframe {
+/* A limit hand's score sets the screen's edges on fire (`frameFire.ts`), in
+   its tier's colours: green for a mangan, gold for a yakuman. Over All
+   Last's frame, while a hand is reviewed; touching nothing. */
+.limitfire {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 51;
   pointer-events: none;
-  box-shadow:
-    inset 0 0 0 6px var(--limit),
-    inset 0 0 28px 8px color-mix(in srgb, var(--limit) 50%, transparent);
-  animation: all-last-breathe 2.8s ease-in-out infinite alternate;
-}
-@media (prefers-reduced-motion: reduce) {
-  .limitframe { animation: none; }
 }
 
 /* The table fills what is left between the bar and the bottom of the screen. */
