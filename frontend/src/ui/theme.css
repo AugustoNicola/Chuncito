@@ -467,9 +467,16 @@ button {
 .score__title--yakuman { font-size: 3.2rem; letter-spacing: 0.06em; }
 
 .score__totals { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-/* The title and the totals: one part, revealed together. Clipped sideways,
-   so its arrival's glow never widens the page. */
-.score__result { display: flex; flex-direction: column; gap: 16px; overflow-x: clip; }
+/* The title and the totals: one part, revealed together. */
+/* Clipped sideways, so its glows never widen the page -- but out at the
+   screen's edge, not the column's: it reaches through the padding of the
+   column and the score (10 + 4) to clip there, keeping its content in place. */
+.score__result {
+  display: flex; flex-direction: column; gap: 16px;
+  overflow-x: clip;
+  margin-inline: -14px;
+  padding-inline: 14px;
+}
 /* The fu lines and the wall: one part too, arriving together after the yaku. */
 .score__fulines { display: block; }
 /* A title's room, held empty for an ordinary hand in a match (as a mangan's). */
@@ -591,10 +598,10 @@ button {
  * A limit hand's total sits in a lens flare: a glow of the tier's colour
  * behind the number, and a hot streak through it, wider and brighter the
  * bigger the hand (--fire), breathing a little faster too. Gradients and
- * transforms only, nothing that repaints the shimmering number. The totals
- * clip it at the screen's edge rather than let it widen the page.
+ * transforms only, nothing that repaints the shimmering number. The result
+ * round it (`.score__result`) clips it at the screen's edge rather than let
+ * it widen the page.
  */
-.score:not([data-tier="none"]) .score__totals { overflow-x: clip; }
 /* The number in front of its flare, outlined like the title so the streak
    reads as behind it, not through it; still, as the title is, so the outline
    is drawn once. */
@@ -613,27 +620,30 @@ button {
   pointer-events: none;
   animation: flare-breathe calc(3.2s - 1.4s * var(--fire, 1)) ease-in-out infinite alternate;
 }
-/* The glow: a wide, soft ellipse -- on trial at about twice its old strength. */
+/* The glow: a wide, soft ellipse, loud. */
 .score:not([data-tier="none"]) .score__flare::before {
-  width: calc(160% + 120% * var(--fire, 1));
-  height: calc(150% + 90% * var(--fire, 1));
+  width: calc(190% + 140% * var(--fire, 1));
+  height: calc(170% + 110% * var(--fire, 1));
   background: radial-gradient(closest-side,
-    color-mix(in srgb, var(--limit-a) calc(45% + 45% * var(--fire, 1)), transparent),
-    color-mix(in srgb, var(--limit) calc(22% + 30% * var(--fire, 1)), transparent) 45%,
+    color-mix(in srgb, var(--limit-a) calc(60% + 40% * var(--fire, 1)), transparent),
+    color-mix(in srgb, var(--limit) calc(32% + 33% * var(--fire, 1)), transparent) 45%,
     transparent);
 }
 /* The streak: a thin line, white-hot in the middle, the tier's colour along
    it, fading at both ends. */
 .score:not([data-tier="none"]) .score__flare::after {
-  width: calc(180% + 250% * var(--fire, 1));
-  height: calc(2px + 3px * var(--fire, 1));
+  width: calc(240% + 300% * var(--fire, 1));
+  height: calc(3px + 3px * var(--fire, 1));
   border-radius: 999px;
   background: linear-gradient(90deg, transparent,
-    color-mix(in srgb, var(--limit) 70%, transparent) 25%,
+    color-mix(in srgb, var(--limit) 85%, transparent) 20%,
     #fff 50%,
-    color-mix(in srgb, var(--limit) 70%, transparent) 75%, transparent);
-  box-shadow: 0 0 calc(8px + 14px * var(--fire, 1)) calc(1px + 2px * var(--fire, 1)) var(--limit);
-  opacity: calc(0.75 + 0.25 * var(--fire, 1));
+    color-mix(in srgb, var(--limit) 85%, transparent) 80%, transparent);
+  /* A white-hot core inside the tier's wide glow. */
+  box-shadow:
+    0 0 calc(3px + 3px * var(--fire, 1)) 0 color-mix(in srgb, #fff 70%, transparent),
+    0 0 calc(12px + 18px * var(--fire, 1)) calc(2px + 3px * var(--fire, 1)) var(--limit);
+  opacity: calc(0.85 + 0.15 * var(--fire, 1));
 }
 @keyframes flare-breathe {
   from { transform: translate(-50%, -50%) scale(0.9, 0.85); }
@@ -766,40 +776,81 @@ button {
   box-shadow:
     inset 0 0 0 6px var(--limit),
     inset 0 0 28px 8px color-mix(in srgb, var(--limit) 50%, transparent);
-  animation: all-last-breathe 2.8s ease-in-out infinite alternate;
+  animation: limitframe-flicker 3.1s linear infinite;
 }
-/* Arriving with a revealed result, in time with the total's burst (0.8s,
-   at its height 14% in): the frame fades up as a deeper, brighter glow
-   flares over it and is gone, and it breathes on from where it lands. */
+/* A flicker, as of fire: dips and catches at uneven moments, over a slow
+   breath. Opacity only, for a phone. */
+@keyframes limitframe-flicker {
+  0%   { opacity: 0.85; }
+  6%   { opacity: 0.97; }
+  9%   { opacity: 0.78; }
+  13%  { opacity: 1; }
+  21%  { opacity: 0.9; }
+  27%  { opacity: 0.96; }
+  31%  { opacity: 0.74; }
+  34%  { opacity: 0.98; }
+  45%  { opacity: 0.88; }
+  52%  { opacity: 1; }
+  58%  { opacity: 0.82; }
+  61%  { opacity: 0.95; }
+  70%  { opacity: 0.86; }
+  76%  { opacity: 1; }
+  83%  { opacity: 0.79; }
+  87%  { opacity: 0.93; }
+  94%  { opacity: 0.83; }
+  100% { opacity: 0.85; }
+}
+/* Arriving with a revealed result, in time with the total's burst (its
+   height ~110ms in): the frame fades up as a far brighter glow flares over
+   it -- a white-hot rim, then the tier's colour flooding in from the edges --
+   and burns down, and the frame flickers on from where it lands. */
 .limitframe--arrive {
   animation:
-    limitframe-in 0.8s ease-out both,
-    all-last-breathe 2.8s ease-in-out 0.8s infinite alternate;
+    limitframe-in 1.3s ease-out both,
+    limitframe-flicker 3.1s linear 1.3s infinite;
 }
+.limitframe--arrive::before,
 .limitframe--arrive::after {
   content: '';
   position: absolute;
   inset: 0;
-  box-shadow:
-    inset 0 0 0 10px var(--limit-a),
-    inset 0 0 64px 24px color-mix(in srgb, var(--limit) 80%, transparent);
   opacity: 0;
-  animation: limitframe-flash 0.8s ease-out both;
+}
+/* The flood: thick and deep, in the tier's light colour. */
+.limitframe--arrive::after {
+  box-shadow:
+    inset 0 0 0 14px var(--limit-a),
+    inset 0 0 70px 30px color-mix(in srgb, var(--limit) 90%, transparent),
+    inset 0 0 180px 60px color-mix(in srgb, var(--limit) 45%, transparent);
+  animation: limitframe-flash 1.3s ease-out both;
+}
+/* The rim: white-hot, quicker to go. */
+.limitframe--arrive::before {
+  box-shadow:
+    inset 0 0 0 4px #fff,
+    inset 0 0 26px 8px color-mix(in srgb, #fff 70%, var(--limit-a));
+  animation: limitframe-rim 0.7s ease-out both;
 }
 @keyframes limitframe-in {
   0%   { opacity: 0; }
-  14%  { opacity: 1; }
-  100% { opacity: 0.8; }
+  8%   { opacity: 1; }
+  100% { opacity: 0.85; }
 }
 @keyframes limitframe-flash {
   0%   { opacity: 0; }
-  14%  { opacity: 1; }
+  8%   { opacity: 1; }
+  30%  { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+@keyframes limitframe-rim {
+  0%   { opacity: 0; }
+  15%  { opacity: 1; }
   100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .limitframe { animation: none; }
   .limitframe--arrive { animation: reveal-fade 0.3s ease-out both; }
-  .limitframe--arrive::after { animation: none; }
+  .limitframe--arrive::before, .limitframe--arrive::after { animation: none; }
 }
 
 /* The table fills what is left between the bar and the bottom of the screen. */
