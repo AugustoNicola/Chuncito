@@ -48,16 +48,15 @@ export const NO_FILTERS: HistoryFilters = {
 };
 
 /**
- * The server's `LEVEL_RANKS`, as the choices worth offering. Kazoe sits below
- * yakuman there too: it is counted, not the real thing.
+ * The server's `LEVEL_RANKS`, as the choices worth offering. A counted
+ * yakuman (rank 5) is shown as a yakuman everywhere, so "Yakuman" starts there.
  */
 export const LEVELS: readonly { rank: number; label: string }[] = [
   { rank: 1, label: 'Mangan or better' },
   { rank: 2, label: 'Haneman or better' },
   { rank: 3, label: 'Baiman or better' },
   { rank: 4, label: 'Sanbaiman or better' },
-  { rank: 5, label: 'Kazoe yakuman or better' },
-  { rank: 6, label: 'Yakuman' },
+  { rank: 5, label: 'Yakuman' },
 ];
 
 /** Every yaku worth filtering by, alphabetically by display name. */

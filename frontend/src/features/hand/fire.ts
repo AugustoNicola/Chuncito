@@ -147,7 +147,7 @@ function compile(gl: WebGLRenderingContext, type: number, source: string): WebGL
 /**
  * Draws `title`'s letters, where they stand on screen, into `mask` at the
  * size of `canvas`. Letter by letter from the laid-out text, so the browser's
- * own spacing and line breaks (a two-line "Kazoe Yakuman") are what the fire
+ * own spacing and line breaks (a two-line "Double Yakuman") are what the fire
  * rises from.
  */
 function drawLetters(mask: HTMLCanvasElement, canvas: HTMLCanvasElement, title: HTMLElement, dpr: number) {

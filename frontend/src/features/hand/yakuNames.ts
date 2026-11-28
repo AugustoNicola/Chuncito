@@ -52,7 +52,9 @@ export const YAKU_ATOMS: readonly string[] = Object.keys(YAKU_NAMES).filter((ato
 
 const LEVEL_NAMES: Readonly<Record<string, string>> = {
   sinNombre: '', mangan: 'Mangan', haneman: 'Haneman', baiman: 'Baiman',
-  sanbaiman: 'Sanbaiman', kazoeYakuman: 'Kazoe Yakuman',
+  sanbaiman: 'Sanbaiman',
+  // A counted yakuman is shown as one: it pays as one, and the table calls it one.
+  kazoeYakuman: 'Yakuman',
   yakuman: 'Yakuman', dobleYakuman: 'Double Yakuman', tripleYakuman: 'Triple Yakuman',
 };
 
@@ -66,8 +68,8 @@ export function levelName(level: Level): string {
 /**
  * Collapses a level onto the tier that drives its colour theme.
  *
- * The yakuman tail ('4xYakuman', ...) all share the yakuman treatment, and a
- * counted yakuman gets its own, slightly cooler one -- it is not the real thing.
+ * The yakuman tail ('4xYakuman', ...) and a counted yakuman all share the
+ * yakuman treatment.
  */
 export function levelTier(level: Level): string {
   switch (level) {
@@ -76,7 +78,6 @@ export function levelTier(level: Level): string {
     case 'haneman': return 'haneman';
     case 'baiman': return 'baiman';
     case 'sanbaiman': return 'sanbaiman';
-    case 'kazoeYakuman': return 'kazoe';
     default: return 'yakuman';
   }
 }

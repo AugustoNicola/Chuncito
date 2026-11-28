@@ -31,7 +31,6 @@
   --limit-haneman:   #b47ae8;
   --limit-baiman:    #cd8c4f;
   --limit-sanbaiman: #d3dae5;
-  --limit-kazoe:     #c9a227;   /* counted yakuman: muted, not the real thing */
   --limit-yakuman:   #ffd24a;
   /* Placements borrow the limit metals: gold, silver, bronze. Last place has
      no medal and stays neutral. */
@@ -420,8 +419,6 @@ button {
 [data-tier="haneman"]   { --limit-a: #e2b6ff; --limit-b: #7b32d8; --limit: var(--limit-haneman); }
 [data-tier="baiman"]    { --limit-a: #f0c396; --limit-b: #9c5320; --limit: var(--limit-baiman); }
 [data-tier="sanbaiman"] { --limit-a: #ffffff; --limit-b: #8793a8; --limit: var(--limit-sanbaiman); }
-/* A counted yakuman: gold, but deliberately duller than the real thing. */
-[data-tier="kazoe"]     { --limit-a: #e6d08a; --limit-b: #9c7615; --limit: var(--limit-kazoe); }
 [data-tier="yakuman"]   { --limit-a: #fff7c4; --limit-b: #ffa61f; --limit: var(--limit-yakuman); }
 
 .score__yakus {
@@ -552,7 +549,6 @@ button {
 [data-tier="haneman"]   { --heat: 0.85; --fire: 0.35; }
 [data-tier="baiman"]    { --heat: 1;    --fire: 0.55; }
 [data-tier="sanbaiman"] { --heat: 1.1;  --fire: 0.75; }
-[data-tier="kazoe"]     { --heat: 1.1;  --fire: 0.75; }
 [data-tier="yakuman"]   { --heat: 1.3;  --fire: 1; }
 
 .blaze {
@@ -1909,7 +1905,6 @@ button {
 [data-tier="haneman"]   { --tier: var(--limit-haneman); }
 [data-tier="baiman"]    { --tier: var(--limit-baiman); }
 [data-tier="sanbaiman"] { --tier: var(--limit-sanbaiman); }
-[data-tier="kazoe"]     { --tier: var(--limit-kazoe); }
 [data-tier="yakuman"]   { --tier: var(--limit-yakuman); }
 /* Draws are not a limit of anything, so they get their own. */
 [data-tier="draw"]      { --tier: #c45a6a; }
@@ -1954,7 +1949,6 @@ button {
 .confirm__level[data-tier="haneman"]   { color: var(--limit-haneman); }
 .confirm__level[data-tier="baiman"]    { color: var(--limit-baiman); }
 .confirm__level[data-tier="sanbaiman"] { color: var(--limit-sanbaiman); }
-.confirm__level[data-tier="kazoe"]     { color: var(--limit-kazoe); }
 .confirm__level[data-tier="yakuman"]   { color: var(--limit-yakuman); }
 .confirm__points {
   margin-left: auto;
@@ -2062,7 +2056,6 @@ button {
 .timeline__level[data-tier="haneman"]   { color: var(--limit-haneman); }
 .timeline__level[data-tier="baiman"]    { color: var(--limit-baiman); }
 .timeline__level[data-tier="sanbaiman"] { color: var(--limit-sanbaiman); }
-.timeline__level[data-tier="kazoe"]     { color: var(--limit-kazoe); }
 .timeline__level[data-tier="yakuman"]   { color: var(--limit-yakuman); }
 
 /* ---------- history: the match list and a match read back ---------- */
@@ -2419,7 +2412,7 @@ a.players__name:hover, a.players__name:focus-visible { color: var(--accent); }
    face reaches well outside it: a Y's tail drops ~0.18em below a 1.1 line,
    a K leans left of its origin. Padding widens what is painted; the negative
    margin keeps the gap below where it was. Its width is held to about seven
-   letters, so a two-word name (Kazoe / Double Yakuman) always breaks in two
+   letters, so a two-word name (Double, Triple Yakuman) always breaks in two
    rather than running to the screen's edges, and a one-word name never does. */
 .score__title {
   padding: 0 0.1em 0.25em;
