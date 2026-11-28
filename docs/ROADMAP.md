@@ -1103,13 +1103,13 @@ Asked in chat (2026-11-09), one commit each, in this order:
 
 **State as of 2026-11-28** (the Backlog section above has the detail):
 
-- 2026-11-28, committed, **not pushed**: the yaku display order is the
+- 2026-11-28, pushed: the yaku display order is the
   user's own, in `features/hand/yakuOrder.ts` (`YAKU_ORDER`, used by the
   score, the timeline and the confirmation; `yakuOrder.test.ts` keeps it
   complete); the browser test works on Firefox 161 (`history.back()` in
   place of `page.goBack()`, which times out on the blocked navigation).
   Protest Revolution for the limit names was tried and dropped at the
-  user's request -- don't bring it back unprompted. Then, also not pushed:
+  user's request -- don't bring it back unprompted. Then, also pushed:
   - **Trade Winds** letters the limit names (score title, burning Best
     hand, timeline/confirm level, history corner), the score's yaku rows
     and its han·fu and total; bundled as `src/ui/fonts/chuncito-limit.woff2`,
