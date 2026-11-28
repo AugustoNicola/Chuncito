@@ -403,8 +403,8 @@ button {
  */
 /* Trade Winds, by Sideshow (Font Diner), under the SIL Open Font License 1.1
    (fonts/OFL.txt). Bundled so it is cached for good like the tiles, and cut
-   down to letters, digits, space and × -- all a limit's name needs -- 85 KB
-   to 20 KB. The license reserves the name "Trade Winds" for the unmodified
+   down to Latin-1 and the common punctuation -- the names, numbers and
+   separators it letters -- 85 KB to 35 KB. The license reserves the name "Trade Winds" for the unmodified
    font, so the cut-down copy is called Chuncito Limit, inside and out. */
 @font-face {
   font-family: 'Chuncito Limit';
@@ -2422,3 +2422,19 @@ a.players__name:hover, a.players__name:focus-visible { color: var(--accent); }
 }
 /* A Best hand's box can be narrow (the profile's): centred if it wraps. */
 .endscreen__bestvalue[data-burns] { text-align: center; }
+
+/* On trial: the score screen's yaku list (not the fu lines) and its
+   "han · fu" and total lettered in the same face. The marks inside a yaku's
+   name (NEW, the dora badge) stay in the app's own face. */
+.score__yaku,
+.score__hanfu,
+.score__points {
+  font-family: var(--font-limit);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+}
+.score__yaku .yaku__new,
+.score__yaku .yaku__dora { font-family: var(--font); }
+/* The total is gradient text too: room for the face's low tails, as the title has. */
+.score__points { padding: 0 0.1em 0.2em; margin-bottom: -0.2em; }
