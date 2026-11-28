@@ -5,6 +5,7 @@
  * dora / akaDora / uraDora are separated from real yaku, matching how the engine
  * already sorts them and how online clients present them.
  */
+import { useEffect, useState } from 'react';
 import type { Payment, ScoreResult } from '../../scorer/types';
 import { PSEUDO_YAKU } from '../../scorer/types';
 import { HONBA, type HonbaRates, honbaExtra, paymentTotal } from '../match/scoring';
@@ -76,9 +77,57 @@ export function YakuWallLine({ wall }: { wall: YakuDora & { riichi: boolean } })
   );
 }
 
+/** The reveal's pace: one yaku a second, as Mahjong Soul has it. */
+const STEP_MS = 1000;
+/** The buttons come this long after the result, and the reveal ends this long after them. */
+const ACTIONS_MS = 500;
+const SETTLE_MS = 500;
+
+/**
+ * Where the reveal is: 0 is the hand alone, 1..n each yaku line in turn,
+ * then the fu lines, the result, the buttons, and `done`. Any tap or key
+ * skips to the end, and so does a `false` start.
+ */
+function useReveal(on: boolean, yakuLines: number, hasFu: boolean) {
+  const fu = yakuLines + 1;
+  const result = hasFu ? fu + 1 : fu;
+  const actions = result + 1;
+  const done = actions + 1;
+  const [step, setStep] = useState(on ? 0 : done);
+  useEffect(() => {
+    if (!on) return;
+    const at = (s: number) =>
+      s <= result ? s * STEP_MS
+        : s === actions ? result * STEP_MS + ACTIONS_MS
+        : result * STEP_MS + ACTIONS_MS + SETTLE_MS;
+    const timers: number[] = [];
+    for (let s = 1; s <= done; s++) timers.push(window.setTimeout(() => setStep(s), at(s)));
+    const skip = () => {
+      timers.forEach(clearTimeout);
+      setStep(done);
+      stop();
+    };
+    // Capturing, so the tap that skips is the first thing to see it.
+    const stop = () => {
+      window.removeEventListener('pointerdown', skip, true);
+      window.removeEventListener('keydown', skip, true);
+    };
+    window.addEventListener('pointerdown', skip, true);
+    window.addEventListener('keydown', skip, true);
+    timers.push(window.setTimeout(stop, at(done)));
+    return () => { timers.forEach(clearTimeout); stop(); };
+    // Once, on arrival: the score on screen does not change under it.
+  }, []);
+  const revealing = step < done;
+  /** A part's class while revealing: unseen (keeping its place) before `from`, then arriving. */
+  const part = (from: number, how: 'pop' | 'fade') =>
+    !revealing ? '' : step >= from ? ` reveal--${how}` : ' reveal--wait';
+  return { revealing, part, shown: (from: number) => step >= from, fu, result, actions };
+}
+
 export function ScoreResultView({
   result, hand, attribution, honba = 0, honbaRates, onBack, onConfirm, confirmLabel, onAddAnother, isNewYaku,
-  yakuDora, showTiles = true,
+  yakuDora, showTiles = true, reveal = false,
 }: {
   result: ScoreResult;
   /**
@@ -108,6 +157,12 @@ export function ScoreResultView({
   honbaRates?: HonbaRates;
   /** A Tiktok match's wall for this hand, and whether the winner declared riichi. */
   yakuDora?: YakuDora & { riichi: boolean };
+  /**
+   * Reveals the score a part at a time, Mahjong Soul's way: the hand, each
+   * yaku a second apart, the fu, then the result and the buttons. The
+   * tracker's, on scoring a win; a tap shows it all at once.
+   */
+  reveal?: boolean;
 }) {
   const real = inYakuOrder(result.yakus.filter((y) => !PSEUDO_YAKU.has(y.yaku)));
   const extras = inYakuOrder(result.yakus.filter((y) => PSEUDO_YAKU.has(y.yaku)));
@@ -121,20 +176,26 @@ export function ScoreResultView({
     ? honbaExtra(honbaRates ?? HONBA[players], winType, honba).toLocaleString() : null;
   const doraKind = (yaku: string) =>
     (yakuDora ? yakuDoraKind(yaku, yakuDora, yakuDora.riichi) : null);
+  const steps = useReveal(reveal, real.length + extras.length,
+    result.fuParts.length > 0 || yakuDora !== undefined);
+  const { part, shown } = steps;
+  const tier = levelTier(result.level);
 
   return (
-    <div className="score" data-tier={levelTier(result.level)}>
+    <div className="score" data-tier={tier} data-reveal={steps.revealing ? '' : undefined}>
       {/* A limit hand frames the screen in its colour, as All Last does in red. */}
-      {levelTier(result.level) !== 'none' && <div className="limitframe" aria-hidden="true" />}
+      {tier !== 'none' && shown(steps.result) && <div className="limitframe" aria-hidden="true" />}
       {hand && showTiles && <HandSummary state={hand} />}
 
       {/* The result straight under the hand, the yaku that make it after:
           a limit hand's fire is the first thing on the screen. */}
+      <div className={`score__result${part(steps.result, 'pop')}`}>
       {title && (
         // The title stands in front of its own fire; only limit hands have a
-        // title, so an ordinary hand never pays for the flames.
+        // title, so an ordinary hand never pays for the flames -- nor one
+        // still waiting to be revealed.
         <div className="blaze">
-          <Flames text={title} />
+          {shown(steps.result) && <Flames text={title} />}
           <div className={`score__title${isYakumanLevel(result.level) ? ' score__title--yakuman' : ''}`}
                data-burns="">
             {title}
@@ -143,14 +204,6 @@ export function ScoreResultView({
       )}
 
       <div className="score__totals">
-        {attribution && (
-          <span className="score__who">
-            <span className="score__winner">{attribution.winner}</span>
-            {attribution.dealIn !== undefined
-              ? <> off <span className="score__dealin">{attribution.dealIn}</span>’s discard</>
-              : ', self-drawn'}
-          </span>
-        )}
         <span className="score__hanfu">
           {result.han} han
           {/* Fu is 0 whenever a yakuman applies, so showing it would be noise. */}
@@ -160,6 +213,14 @@ export function ScoreResultView({
         <span className="score__flare">
           <span className="score__points">{paymentTotal(result.payment, players).toLocaleString()}</span>
         </span>
+        {attribution && (
+          <span className="score__who">
+            <span className="score__winner">{attribution.winner}</span>
+            {attribution.dealIn !== undefined
+              ? <> off <span className="score__dealin">{attribution.dealIn}</span>’s discard</>
+              : ', self-drawn'}
+          </span>
+        )}
         {seat && <span className="score__seat">{seat} {winType}</span>}
         {split && <span className="score__breakdown">{split}</span>}
         {/* Paid on top of the hand's value, not part of it: the total above
@@ -170,12 +231,13 @@ export function ScoreResultView({
           </span>
         )}
       </div>
+      </div>
 
-      <div className="score__yakus">
-        {real.map((y) => {
+      <div className={`score__yakus${part(real.length + extras.length > 0 ? 1 : steps.fu, 'fade')}`}>
+        {real.map((y, i) => {
           const kind = doraKind(y.yaku);
           return (
-            <div className="score__yaku" key={y.yaku} data-dora={kind ?? undefined}>
+            <div className={`score__yaku${part(i + 1, 'pop')}`} key={y.yaku} data-dora={kind ?? undefined}>
               <span>
                 {yakuName(y.yaku)}
                 {kind && <YakuDoraMark kind={kind} />}
@@ -185,31 +247,35 @@ export function ScoreResultView({
             </div>
           );
         })}
-        {extras.length > 0 && <div className="score__divider" />}
-        {extras.map((y) => (
-          <div className="score__yaku score__yaku--extra" data-yaku={y.yaku} key={y.yaku}>
+        {extras.length > 0 && <div className={`score__divider${part(real.length + 1, 'fade')}`} />}
+        {extras.map((y, i) => (
+          <div className={`score__yaku score__yaku--extra${part(real.length + i + 1, 'pop')}`}
+               data-yaku={y.yaku} key={y.yaku}>
             <span>{yakuName(y.yaku)}</span>
             <span className="score__han">{y.han} han</span>
           </div>
         ))}
         {/* How the fu were counted: secondary to the han, so muted. None for
             a yakuman, whose fu do not count. */}
-        {result.fuParts.length > 0 && <div className="score__divider" />}
-        {result.fuParts.map((part, i) => (
-          <div className="score__fuline" key={i}>
-            <span>{fuPartName(part)}</span>
-            <span className="score__fu">{part.fu} fu</span>
-          </div>
-        ))}
-        {yakuDora && (
-          <>
-            <div className="score__divider" />
-            <YakuWallLine wall={yakuDora} />
-          </>
-        )}
+        {/* ...and all of it arrives at once, quietly, after the yaku. */}
+        <div className={`score__fulines${part(steps.fu, 'fade')}`}>
+          {result.fuParts.length > 0 && <div className="score__divider" />}
+          {result.fuParts.map((fuPart, i) => (
+            <div className="score__fuline" key={i}>
+              <span>{fuPartName(fuPart)}</span>
+              <span className="score__fu">{fuPart.fu} fu</span>
+            </div>
+          ))}
+          {yakuDora && (
+            <>
+              <div className="score__divider" />
+              <YakuWallLine wall={yakuDora} />
+            </>
+          )}
+        </div>
       </div>
 
-      {onBack && <div className="score__actions">
+      {onBack && <div className={`score__actions${part(steps.actions, 'fade')}`}>
         <button type="button" className="btn btn--wide" onClick={onBack}>
           {onConfirm ? 'Edit the hand' : 'Back to the hand'}
         </button>

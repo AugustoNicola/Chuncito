@@ -464,6 +464,11 @@ button {
 .score__title--yakuman { font-size: 3.2rem; letter-spacing: 0.06em; }
 
 .score__totals { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* The title and the totals: one part, revealed together. Clipped sideways,
+   so its arrival's glow never widens the page. */
+.score__result { display: flex; flex-direction: column; gap: 16px; overflow-x: clip; }
+/* The fu lines and the wall: one part too, arriving together after the yaku. */
+.score__fulines { display: block; }
 
 .score__hanfu {
   font-size: 1.15rem;
@@ -483,7 +488,7 @@ button {
   font-size: 0.9rem;
 }
 /* The win menu's colours: green for who won, red for who paid. */
-.score__who { color: var(--text-dim); font-size: 1rem; margin-bottom: 4px; text-align: center; }
+.score__who { color: var(--text-dim); font-size: 1rem; margin-top: 2px; text-align: center; }
 .score__winner { color: var(--gain); font-weight: 600; }
 .score__dealin { color: var(--loss); font-weight: 600; }
 .score__breakdown { color: var(--text-faint); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
@@ -2438,3 +2443,73 @@ a.players__name:hover, a.players__name:focus-visible { color: var(--accent); }
 .score__yaku .yaku__dora { font-family: var(--font); }
 /* The total is gradient text too: room for the face's low tails, as the title has. */
 .score__points { padding: 0 0.1em 0.2em; margin-bottom: -0.2em; }
+
+/*
+ * The in-match score's reveal (`useReveal` in ScoreResultView): each part
+ * keeps its place unseen until it comes. A yaku line, and then the result,
+ * arrives in a burst of light -- a glow and a streak, as behind a limit
+ * hand's total -- that flares at once and is gone in under a second, the
+ * line itself appearing at its height. A yaku glows warm white (an extra in
+ * its own colour), so nothing gives the hand away early; the result glows in
+ * its tier's. Transforms and opacity only, for a phone.
+ */
+.reveal--wait { visibility: hidden; }
+.reveal--fade { animation: reveal-fade 0.45s ease-out both; }
+@keyframes reveal-fade { from { opacity: 0; } }
+
+.reveal--pop { position: relative; isolation: isolate; --glow: #ffe6a8; }
+.score__yaku--extra.reveal--pop { --glow: var(--extra, #ffe6a8); }
+.score__result.reveal--pop { --glow: var(--limit); }
+.reveal--pop > * { animation: reveal-in 0.7s linear both; }
+@keyframes reveal-in {
+  0%, 10% { opacity: 0; }
+  22%, 100% { opacity: 1; }
+}
+.reveal--pop::before,
+.reveal--pop::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%; top: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+/* The glow: a soft ellipse round the line. */
+.reveal--pop::before {
+  width: 110%;
+  height: 240%;
+  background: radial-gradient(closest-side,
+    color-mix(in srgb, var(--glow) 70%, transparent),
+    color-mix(in srgb, var(--glow) 22%, transparent) 50%,
+    transparent);
+  animation: reveal-glow 0.8s ease-out both;
+}
+/* The streak: white-hot in the middle, the glow's colour along it. */
+.reveal--pop::after {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--glow) 80%, transparent) 25%,
+    #fff 50%,
+    color-mix(in srgb, var(--glow) 80%, transparent) 75%, transparent);
+  box-shadow: 0 0 10px 1px var(--glow);
+  animation: reveal-streak 0.8s ease-out both;
+}
+/* The result is taller than a line: a rounder glow, the streak through its total. */
+.score__result.reveal--pop::before { width: 100%; height: 110%; }
+.score__result.reveal--pop::after { top: 62%; height: 3px; }
+@keyframes reveal-glow {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3, 0.5); }
+  14%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.08, 1.04); }
+}
+@keyframes reveal-streak {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scaleX(0.1); }
+  14%  { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal--pop::before, .reveal--pop::after { animation: none; }
+  .reveal--pop > * { animation: reveal-fade 0.3s ease-out both; }
+}

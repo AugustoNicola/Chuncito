@@ -174,6 +174,7 @@ export function HandBuilder({
                          isNewYaku={isNewYaku}
                          yakuDora={yakuDora ? { ...yakuDora, riichi: riichiOf(state) } : undefined}
                          onBack={() => setResult(null)}
+                         reveal={onConfirm !== undefined}
                          onConfirm={onConfirm ? () => onConfirm(result, state) : undefined}
                          onAddAnother={onAddAnother ? () => onAddAnother(result, state) : undefined} />
       </div>

@@ -298,8 +298,8 @@ try {
   await page.waitForSelector('.score', { timeout: 90_000 });
   await shot('03-score.png');
   const scoreOrder = await page.$$eval('.score > *', (els) => els.map((e) => e.className.split(' ')[0]));
-  check(scoreOrder.indexOf('handsummary') < scoreOrder.indexOf('score__totals')
-        && scoreOrder.indexOf('score__totals') < scoreOrder.indexOf('score__yakus'),
+  check(scoreOrder.indexOf('handsummary') < scoreOrder.indexOf('score__result')
+        && scoreOrder.indexOf('score__result') < scoreOrder.indexOf('score__yakus'),
         `the score reads hand, then result, then yaku (got ${JSON.stringify(scoreOrder)})`);
 
   const summaryTiles = await page.$$eval('.handsummary__tiles .tile', (els) => els.length);
@@ -322,6 +322,7 @@ try {
         `the fu are broken down under the han (got ${JSON.stringify(fuLines)})`);
   const tier = await page.$eval('.score', (e) => e.dataset.tier);
   check(tier === 'none', `a 4 han hand uses the plain tier (got "${tier}")`);
+  check(await page.$('.score[data-reveal]') === null, 'the plain calculator shows its score at once');
   const hanLabels = await page.$$eval('.score__han', (els) => els.map((e) => e.textContent));
   check(hanLabels.every((t) => /^\d+ han$/.test(t)),
         `each yaku line is labelled in han (got ${JSON.stringify(hanLabels)})`);
@@ -858,6 +859,28 @@ try {
     () => !document.querySelector('.btn--primary')?.disabled, { timeout: 30_000 });
   await byText('Score hand');
   await page.waitForSelector('.score');
+  // In a match the score is revealed a part at a time: the hand, then a yaku
+  // a second, then the fu, the result and the buttons. A tap shows it all.
+  const seen = (sel) => page.$$eval(sel, (els) => els.map((e) => getComputedStyle(e).visibility !== 'hidden'
+    && getComputedStyle(e).display !== 'none'));
+  check(await page.$('.score[data-reveal]') !== null, 'a win in a match is revealed, not shown at once');
+  const atStart = { result: await seen('.score__result'), yaku: await seen('.score__yaku'),
+    actions: await seen('.score__actions'), tiles: await seen('.handsummary') };
+  check(atStart.tiles[0] && !atStart.result[0] && !atStart.actions[0] && atStart.yaku.every((v) => !v),
+        `the reveal starts with the hand alone (got ${JSON.stringify(atStart)})`);
+  await shot('18a-reveal-start.png');
+  await new Promise((r) => setTimeout(r, 1080));
+  await shot('18b-reveal-glow.png');
+  await new Promise((r) => setTimeout(r, 300));
+  const atOne = { result: await seen('.score__result'), yaku: await seen('.score__yaku') };
+  check(!atOne.result[0] && atOne.yaku[0] && atOne.yaku.slice(1).every((v) => !v),
+        `a second in, only the first yaku has come (got ${JSON.stringify(atOne)})`);
+  await page.click('.handsummary');
+  await page.waitForSelector('.score:not([data-reveal])', { timeout: 2000 });
+  const skipped = { result: await seen('.score__result'), yaku: await seen('.score__yaku'),
+    actions: await seen('.score__actions'), fu: await seen('.score__fulines') };
+  check(skipped.result[0] && skipped.actions[0] && skipped.fu[0] && skipped.yaku.every(Boolean),
+        `a tap skips the reveal to the whole score (got ${JSON.stringify(skipped)})`);
   const embeddedSeat = await page.$eval('.score__seat', (el) => el.textContent);
   check(embeddedSeat === 'Non-dealer ron',
         `the seat wind came from the seat, not a picker (got ${embeddedSeat})`);
@@ -881,6 +904,13 @@ try {
     () => !document.querySelector('.btn--primary')?.disabled, { timeout: 30_000 });
   await byText('Score hand');
   await page.waitForSelector('.score');
+  // Left alone, the reveal runs to its end: three yaku, the fu, the result,
+  // the buttons -- some five and a half seconds.
+  const revealStart = Date.now();
+  await page.waitForSelector('.score:not([data-reveal])', { timeout: 10_000 });
+  const revealMs = Date.now() - revealStart;
+  check(revealMs > 4500 && revealMs < 7500, `the reveal runs a second a part (took ${revealMs} ms)`);
+  check((await seen('.score__actions'))[0], 'and ends with the buttons');
   await byText('Record this hand');
   await page.waitForSelector('.confirm');
   await byText('Record this hand');
