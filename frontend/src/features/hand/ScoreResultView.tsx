@@ -126,10 +126,18 @@ function useReveal(on: boolean, yakuLines: number, hasFu: boolean) {
     const timers: number[] = [];
     for (let s = 1; s <= done; s++) timers.push(window.setTimeout(() => setStep(s), at(s)));
     // The tap that skips shows the buttons at once, perhaps right under the
-    // finger: its click must not press one. That click is swallowed, and only
-    // it -- or, should none come, nothing once the finger has been up a moment.
+    // finger: its click must not press one. That click is swallowed if it
+    // lands on them, and only it -- or, should none come, nothing once the
+    // finger has been up a moment. Anything else it lands on (a Back that
+    // was there all along) still takes it.
     const unswallow = () => window.removeEventListener('click', swallow, true);
-    function swallow(e: Event) { e.preventDefault(); e.stopPropagation(); unswallow(); }
+    function swallow(e: Event) {
+      if (e.target instanceof Element && e.target.closest('.score__actions')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      unswallow();
+    }
     const lifted = () => {
       window.removeEventListener('pointerup', lifted, true);
       window.removeEventListener('pointercancel', lifted, true);
@@ -204,7 +212,8 @@ export function ScoreResultView({
   /**
    * Reveals the score a part at a time, Mahjong Soul's way: the hand, each
    * yaku a second apart, the fu, then the result and the buttons. The
-   * tracker's, on scoring a win; a tap shows it all at once.
+   * tracker's, on scoring a win, and a hand reviewed from a match; a tap
+   * shows it all at once.
    */
   reveal?: boolean;
 }) {

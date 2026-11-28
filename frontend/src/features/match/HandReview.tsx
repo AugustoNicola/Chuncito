@@ -121,6 +121,8 @@ function WinReview({ state, row, win }: { state: MatchState; row: HandRow; win: 
       honba={taker === win.winnerSeat ? row.honba : 0}
       honbaRates={honbaRatesOf(state.config)}
       yakuDora={wall ? { ...wall, riichi: wonAfterRiichi(win) } : undefined}
+      // Revealed as it was at the table, a part at a time; a tap shows it all.
+      reveal
     />
   );
 }

@@ -1054,10 +1054,13 @@ try {
   check(reviewed.points === '8,000' && reviewed.who === 'Dani off Ana’s discard' && reviewed.tiles === 14
         && reviewed.yaku.includes('Pinfu'),
         `the hand is read back with its tiles, yaku and value, honba in (got ${JSON.stringify(reviewed)})`);
+  check(await page.$('.handreview .score[data-reveal]') !== null,
+        'a hand opened from the timeline is revealed as at the table');
   await shot('38-hand-review.png');
+  // Back, mid-reveal: one tap both skips it and goes back.
   await page.click('.handreview .app__bar .btn');
   await page.waitForSelector('.timeline');
-  check(await page.$('.handreview') === null, 'Back closes the hand and leaves the timeline open');
+  check(await page.$('.handreview') === null, 'Back closes the hand, even mid-reveal, and leaves the timeline open');
   await byText('Back');
 
   // --- undo puts the table back, riichi stick included ---
