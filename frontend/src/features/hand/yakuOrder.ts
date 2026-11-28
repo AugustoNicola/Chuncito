@@ -13,40 +13,19 @@
  * too, and the database is never touched.
  */
 export const YAKU_ORDER: readonly string[] = [
-  // situational
-  'menzenTsumo',
-  'riichi',
-  'ippatsu',
-  'chankan',
-  'rinshan',
   'haitei',
   'houtei',
+  'chankan',
+  'rinshan',
+
+  'riichi',
   'dobleRiichi',
   'riichiAbierto',
-  // shape and yakuhai
-  'pinfu',
-  'tanyao',
-  'iipeikou',
-  'jikazehai',
-  'bakazehai',
-  'haku',
-  'hatsu',
-  'chun',
-  'sanshokuDoujun',
-  'ittsuu',
-  'chanta',
-  'toitoi',
-  'sanAnkou',
-  'sanKantsu',
-  'sanshokuDoukou',
-  'chiitoitsu',
-  'honroutou',
-  'shousangen',
-  'honitsu',
-  'junchan',
-  'ryanpeikou',
-  'chinitsu',
-  // yakuman
+
+  'ippatsu',
+
+  'menzenTsumo',
+
   'kokushiMusou',
   'kokushiMusouJuusanmen',
   'suuAnkou',
@@ -64,7 +43,39 @@ export const YAKU_ORDER: readonly string[] = [
   'chiihou',
   'renhou',
   'riichiAbiertoRon',
-  // dora, always last
+  'honroutou',
+  'shousangen',
+
+  'jikazehai',
+  'bakazehai',
+  'haku',
+  'hatsu',
+  'chun',
+
+  'pinfu',
+
+  'honitsu',
+  'chinitsu',
+
+  'chiitoitsu',
+
+  'toitoi',
+
+  'ittsuu',
+
+  'tanyao',
+  'chanta',
+  'junchan',
+
+  'sanAnkou',
+  'sanKantsu',
+
+  'iipeikou',
+  'ryanpeikou',
+
+  'sanshokuDoujun',
+  'sanshokuDoukou',
+
   'dora',
   'akaDora',
   'uraDora',
