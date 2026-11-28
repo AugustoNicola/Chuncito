@@ -1821,22 +1821,26 @@ try {
 
   // Firefox fires popstate asynchronously; give the guard a moment to answer.
   const settle = () => new Promise((r) => setTimeout(r, 300));
+  // A back gesture, as the phone makes it. Not `page.goBack()`: since Firefox
+  // 161 that waits for the history to move and times out when the match's
+  // guard (rightly) keeps it where it is.
+  const back = () => page.evaluate(() => history.back());
   check(await at() === '/match', `the table is /match (got ${await at()})`);
 
   // A back gesture steps out of a read-only menu, as its Back button would...
   await byText('Timeline');
   await page.waitForSelector('.timeline');
-  await page.goBack(); await settle();
+  await back(); await settle();
   check(await page.$('.table') !== null && await at() === '/match',
         `a back gesture closes the timeline and stays on the table (at ${await at()})`);
   // ...and at the table it does nothing at all.
-  await page.goBack(); await settle();
+  await back(); await settle();
   check(await page.$('.table') !== null && await at() === '/match',
         `a back gesture at the table does not leave the match (at ${await at()})`);
   // A half-entered hand survives one too.
   await hold('.seat[data-seat="1"]');
   await page.waitForSelector('.winmenu');
-  await page.goBack(); await settle();
+  await back(); await settle();
   check(await page.$('.winmenu') !== null, 'a back gesture does not close the win menu');
   await byText('Cancel');
   await page.waitForSelector('.table');
@@ -1850,7 +1854,7 @@ try {
   await byText('Back to the home screen');
   await page.waitForSelector('.home');
   check(await at() === '/', `leaving the match goes to / (got ${await at()})`);
-  await page.goBack(); await settle();
+  await back(); await settle();
   check(await page.$('.table') === null,
         'once left, the table is not one back gesture away');
   // Only opening the app at / goes back to a match in progress; a link to
@@ -1870,13 +1874,22 @@ try {
   await byText('Players');
   await page.waitForSelector('.players');
   check(await at() === '/players', `the Players button goes to /players (got ${await at()})`);
-  await page.goBack(); await settle();
+  await back(); await settle();
   await page.waitForSelector('.home');
   check(await at() === '/', 'a back gesture from Players goes home');
 
   await page.goto('http://localhost:5199/calculator', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.keyboard');
   check(true, 'a link to /calculator opens the calculator');
+  // Let the scorer finish loading first: leaving mid-download aborts it, and
+  // Firefox (161 on) reports that as a page error.
+  // (The status line only says "Loading" for a complete hand, so watch the
+  // engine's two files arrive instead.)
+  await page.waitForFunction(() => {
+    const done = performance.getEntriesByType('resource').map((e) => e.name);
+    return ['swipl-web.data', 'swipl-web.wasm'].every((f) => done.some((n) => n.includes(f)));
+  }, { timeout: 90_000 });
+  await settle();
 
   await page.goto('http://localhost:5199/no/such/page', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.home');
@@ -2222,7 +2235,7 @@ try {
   await page.click('.linechart__point');
   await page.waitForSelector('.standings', { timeout: 10_000 });
   check(await at() === '/matches/hist-beto', `a placement opens its match (got ${await at()})`);
-  await page.goBack(); await settle();
+  await back(); await settle();
   await page.waitForSelector('.profile');
   check((await page.evaluate(() => location.search)) === '?players=3', 'Back returns to the sanma page');
 
