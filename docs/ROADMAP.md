@@ -1131,6 +1131,10 @@ Asked in chat (2026-11-09), one commit each, in this order:
     flickers; the flare behind a limit total is much louder and reaches the
     screen's edge. A fire frame round the screen was tried and reverted at
     the user's request.
+  - A reviewed hand shows its fu breakdown: the row keeps none, so the
+    engine is asked again (`match/fuReplay.ts`: tiles from `handTiles`,
+    flags from the recorded yaku) and its lines shown only when its fu is
+    the recorded fu. Opening a review fetches the scorer if need be.
   - Honba are in the score's total and split; the pill keeps "+300 due to
     1 honba". The winner's line sits under the total. No divider between
     the yaku and the dora lines.

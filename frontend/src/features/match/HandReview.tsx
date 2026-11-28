@@ -6,12 +6,14 @@
  *
  * Rebuilt rather than re-scored: the row's yaku, han, fu and base points are
  * what was recorded, and asking the engine again could only disagree with
- * them. The one thing the row does not keep is the fu breakdown, so that is
- * left out; a hand typed in as han and fu has no tiles and no yaku to show.
+ * them. The one thing the row does not keep is the fu breakdown: that is
+ * asked of the engine (`fuReplay.ts`) and shown only when it agrees with
+ * the recorded fu. A hand typed in as han and fu has no tiles and no yaku.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { Payment } from '../../scorer/types';
+import type { FuPart, Payment } from '../../scorer/types';
+import { getScorer } from '../../scorer/useScorer';
 import { decodeHandTiles } from '../hand/handTiles';
 import type { HandState } from '../hand/handState';
 import { ScoreResultView } from '../hand/ScoreResultView';
@@ -19,6 +21,7 @@ import type { HandRow, MatchState, WinRow } from './matchState';
 import { type Seat, dealerOf, roundLabel, seatWindOf, turnDistance } from './seats';
 import { honbaRatesOf, paymentFor } from './scoring';
 import { wallOfRow, wonAfterRiichi } from './yakuWall';
+import { agreedFuParts, replayQuery } from './fuReplay';
 
 /** Which hand is open: a hand by its `seq`, and, from a Best hand, one winner of it. */
 export interface Reviewed { seq: number; winner?: Seat }
@@ -89,9 +92,6 @@ function WinReview({ state, row, win }: { state: MatchState; row: HandRow; win: 
   const players = state.config.players;
   const names = state.config.seats.map((s) => s.name);
   const payment = paymentOf(win, row, state);
-  if (!payment || win.han === null || win.level === null) {
-    return <p className="handreview__none">{names[win.winnerSeat]}: no score was kept for this hand.</p>;
-  }
   const round = { wind: row.roundWind, number: row.roundNumber };
   let hand: HandState | undefined;
   try {
@@ -106,12 +106,33 @@ function WinReview({ state, row, win }: { state: MatchState; row: HandRow; win: 
     roundWind: row.roundWind,
     winMode: row.outcome === 'tsumo' ? 'tsumo' as const : 'ron' as const,
   };
+  // The fu breakdown, asked of the engine; none for a yakuman, whose fu do
+  // not count, nor for a hand typed in without tiles.
+  const replayable = hand !== undefined && (win.fu ?? 0) > 0;
+  const [fuParts, setFuParts] = useState<FuPart[]>([]);
+  useEffect(() => {
+    if (!replayable) return;
+    const query = replayQuery(context, win.yakus.map((y) => y.yaku));
+    if (!query) return;
+    let live = true;
+    getScorer().then((scorer) => {
+      const outcome = scorer.score(query);
+      if (live) setFuParts(agreedFuParts(outcome.ok ? outcome.result : null, win.fu));
+    }, () => {});
+    return () => { live = false; };
+    // The hand row does not change under an open review.
+  }, [row.seq, win.winnerSeat]);
+
+  if (!payment || win.han === null || win.level === null) {
+    return <p className="handreview__none">{names[win.winnerSeat]}: no score was kept for this hand.</p>;
+  }
   const wall = wallOfRow(row);
   const taker = honbaTaker(row, players);
 
   return (
     <ScoreResultView
-      result={{ yakus: win.yakus, han: win.han, fu: win.fu ?? 0, level: win.level, payment, fuParts: [] }}
+      result={{ yakus: win.yakus, han: win.han, fu: win.fu ?? 0, level: win.level, payment, fuParts }}
+      expectFu={replayable}
       hand={context}
       showTiles={hand !== undefined}
       attribution={{

@@ -179,7 +179,7 @@ function useReveal(on: boolean, yakuLines: number, hasFu: boolean) {
 
 export function ScoreResultView({
   result, hand, attribution, honba = 0, honbaRates, onBack, onConfirm, confirmLabel, onAddAnother, isNewYaku,
-  yakuDora, showTiles = true, reveal = false,
+  yakuDora, showTiles = true, reveal = false, expectFu = false,
 }: {
   result: ScoreResult;
   /**
@@ -216,6 +216,11 @@ export function ScoreResultView({
    * shows it all at once.
    */
   reveal?: boolean;
+  /**
+   * Fu lines that are still on their way (a reviewed hand's, asked of the
+   * engine): the reveal keeps their turn for them.
+   */
+  expectFu?: boolean;
 }) {
   const real = inYakuOrder(result.yakus.filter((y) => !PSEUDO_YAKU.has(y.yaku)));
   const extras = inYakuOrder(result.yakus.filter((y) => PSEUDO_YAKU.has(y.yaku)));
@@ -232,7 +237,7 @@ export function ScoreResultView({
   const doraKind = (yaku: string) =>
     (yakuDora ? yakuDoraKind(yaku, yakuDora, yakuDora.riichi) : null);
   const steps = useReveal(reveal, real.length + extras.length,
-    result.fuParts.length > 0 || yakuDora !== undefined);
+    result.fuParts.length > 0 || yakuDora !== undefined || expectFu);
   const { part, shown } = steps;
   // The result's burst centres on the total, wherever the title above has
   // put it: measured as it arrives.

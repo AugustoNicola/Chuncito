@@ -1056,6 +1056,11 @@ try {
         `the hand is read back with its tiles, yaku and value, honba in (got ${JSON.stringify(reviewed)})`);
   check(await page.$('.handreview .score[data-reveal]') !== null,
         'a hand opened from the timeline is revealed as at the table');
+  // The row keeps no fu breakdown: the engine is asked again for it.
+  await page.waitForSelector('.handreview .score__fuline', { timeout: 10_000 }).catch(() => {});
+  const reviewFu = await page.$$eval('.handreview .score__fuline', (els) => els.map((e) => e.textContent));
+  check(JSON.stringify(reviewFu) === JSON.stringify(['Base20 fu', 'Closed ron10 fu']),
+        `a reviewed hand shows its fu breakdown, asked of the engine (got ${JSON.stringify(reviewFu)})`);
   await shot('38-hand-review.png');
   // Back, mid-reveal: one tap both skips it and goes back.
   await page.click('.handreview .app__bar .btn');
