@@ -226,19 +226,23 @@ export function ScoreResultView({
       {/* The result straight under the hand, the yaku that make it after:
           a limit hand's fire is the first thing on the screen. */}
       <div className={`score__result${part(steps.result, 'pop')}`} ref={resultRef}>
-      {/* An ordinary hand has no title, but in a match it keeps a title's
-          room, half above its totals and half below, so where the yaku
-          start never tells a mangan from less. */}
+      {/* In a match every hand keeps the same room for a title, the
+          biggest one's, so where the totals and the yaku fall never gives
+          the hand away while it is revealed: a limit hand's title sits at
+          the foot of it, and an ordinary hand, which has none, splits it
+          above and below its totals. */}
       {!title && reveal && <div className="score__notitle" aria-hidden="true" />}
       {title && (
         // The title stands in front of its own fire; only limit hands have a
         // title, so an ordinary hand never pays for the flames -- nor one
         // still waiting to be revealed.
-        <div className="blaze">
-          {shown(steps.result) && <Flames text={title} />}
-          <div className={`score__title${isYakumanLevel(result.level) ? ' score__title--yakuman' : ''}`}
-               data-burns="">
-            {title}
+        <div className={reveal ? 'score__titleroom' : 'score__titleplain'}>
+          <div className="blaze">
+            {shown(steps.result) && <Flames text={title} />}
+            <div className={`score__title${isYakumanLevel(result.level) ? ' score__title--yakuman' : ''}`}
+                 data-burns="">
+              {title}
+            </div>
           </div>
         </div>
       )}

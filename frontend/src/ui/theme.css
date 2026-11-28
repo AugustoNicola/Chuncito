@@ -479,11 +479,21 @@ button {
 }
 /* The fu lines and the wall: one part too, arriving together after the yaku. */
 .score__fulines { display: block; }
-/* A title's room, held empty for an ordinary hand in a match: a mangan's
-   blaze (room for its fire, 2.2rem x its --heat of 0.7, over a 2.8rem title
-   at line-height 1.1), shared out above and below the totals -- each half
-   less the gap it brings. */
-.score__notitle { height: calc((2.2rem * 0.7 + 2.8rem * 1.1 - 16px) / 2); }
+/*
+ * A title's room in a match: the biggest one-line title's blaze, a
+ * yakuman's -- room for its fire (2.2rem x its --heat of 1.3) over a 3.2rem
+ * title at line-height 1.1. A limit hand's title sits at its foot; an
+ * ordinary hand's, empty, is shared out above and below the totals, each
+ * half less the gap it brings. (Only a two-line name, a double yakuman's,
+ * runs past it.) Out of a match the title takes the room it needs.
+ */
+.score { --title-room: calc(2.2rem * 1.3 + 3.2rem * 1.1); }
+.score__titleroom {
+  min-height: var(--title-room);
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+}
+.score__titleplain { display: flex; flex-direction: column; align-items: center; }
+.score__notitle { height: calc((var(--title-room) - 16px) / 2); }
 
 .score__hanfu {
   font-size: 1.15rem;
