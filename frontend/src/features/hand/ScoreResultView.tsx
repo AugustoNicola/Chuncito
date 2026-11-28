@@ -325,7 +325,6 @@ export function ScoreResultView({
             </div>
           );
         })}
-        {extras.length > 0 && <div className={`score__divider${part(real.length + 1, 'fade')}`} />}
         {extras.map((y, i) => (
           <div className={`score__yaku score__yaku--extra${part(real.length + i + 1, 'pop')}`}
                data-yaku={y.yaku} key={y.yaku}>
