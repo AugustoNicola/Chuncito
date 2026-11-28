@@ -889,8 +889,21 @@ try {
   const atOne = { result: await seen('.score__result'), yaku: await seen('.score__yaku') };
   check(!atOne.result[0] && atOne.yaku[0] && atOne.yaku.slice(1).every((v) => !v),
         `a second in, only the first yaku has come (got ${JSON.stringify(atOne)})`);
-  await page.click('.handsummary');
+  // The skipping tap lands where Record will be: it shows the buttons, but
+  // must not press the one that appears under it.
+  const recordAt = await page.evaluate(() => {
+    const r = [...document.querySelectorAll('.score__actions .btn')]
+      .find((b) => b.textContent === 'Record this hand').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(recordAt.x, recordAt.y);
   await page.waitForSelector('.score:not([data-reveal])', { timeout: 2000 });
+  await new Promise((r) => setTimeout(r, 300));
+  check(await page.$('.confirm') === null && await page.$('.score') !== null,
+        'a tap that skips the reveal does not press the button that appears under it');
+  const callTitle = await page.$eval('.score__title', (el) => el.textContent);
+  check(callTitle === 'Ron' && await page.$('.score .flames') === null,
+        `a hand under mangan is titled by how it was won, with no fire (got "${callTitle}")`);
   const skipped = { result: await seen('.score__result'), yaku: await seen('.score__yaku'),
     actions: await seen('.score__actions'), fu: await seen('.score__fulines') };
   check(skipped.result[0] && skipped.actions[0] && skipped.fu[0] && skipped.yaku.every(Boolean),

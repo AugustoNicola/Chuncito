@@ -125,10 +125,25 @@ function useReveal(on: boolean, yakuLines: number, hasFu: boolean) {
         : result * STEP_MS + ACTIONS_MS + SETTLE_MS;
     const timers: number[] = [];
     for (let s = 1; s <= done; s++) timers.push(window.setTimeout(() => setStep(s), at(s)));
-    const skip = () => {
+    // The tap that skips shows the buttons at once, perhaps right under the
+    // finger: its click must not press one. That click is swallowed, and only
+    // it -- or, should none come, nothing once the finger has been up a moment.
+    const unswallow = () => window.removeEventListener('click', swallow, true);
+    function swallow(e: Event) { e.preventDefault(); e.stopPropagation(); unswallow(); }
+    const lifted = () => {
+      window.removeEventListener('pointerup', lifted, true);
+      window.removeEventListener('pointercancel', lifted, true);
+      timers.push(window.setTimeout(unswallow, 350));
+    };
+    const skip = (e: Event) => {
       timers.forEach(clearTimeout);
       setStep(done);
       stop();
+      if (e.type === 'pointerdown') {
+        window.addEventListener('click', swallow, true);
+        window.addEventListener('pointerup', lifted, true);
+        window.addEventListener('pointercancel', lifted, true);
+      }
     };
     // Capturing, so the tap that skips is the first thing to see it.
     const stop = () => {
@@ -138,7 +153,13 @@ function useReveal(on: boolean, yakuLines: number, hasFu: boolean) {
     window.addEventListener('pointerdown', skip, true);
     window.addEventListener('keydown', skip, true);
     timers.push(window.setTimeout(stop, at(done)));
-    return () => { timers.forEach(clearTimeout); stop(); };
+    return () => {
+      timers.forEach(clearTimeout);
+      stop();
+      unswallow();
+      window.removeEventListener('pointerup', lifted, true);
+      window.removeEventListener('pointercancel', lifted, true);
+    };
     // Once, on arrival: the score on screen does not change under it.
   }, []);
   const revealing = step < done;
@@ -228,10 +249,14 @@ export function ScoreResultView({
       <div className={`score__result${part(steps.result, 'pop')}`} ref={resultRef}>
       {/* In a match every hand keeps the same room for a title, the
           biggest one's, so where the totals and the yaku fall never gives
-          the hand away while it is revealed: a limit hand's title sits at
-          the foot of it, and an ordinary hand, which has none, splits it
-          above and below its totals. */}
-      {!title && reveal && <div className="score__notitle" aria-hidden="true" />}
+          the hand away while it is revealed. A limit hand's title sits at
+          the foot of it; an ordinary hand has none, and says how it was won
+          there instead, lettered as a title but without the fire. */}
+      {!title && reveal && (
+        <div className="score__titleroom">
+          <div className="score__title">{winType === 'tsumo' ? 'Tsumo' : 'Ron'}</div>
+        </div>
+      )}
       {title && (
         // The title stands in front of its own fire; only limit hands have a
         // title, so an ordinary hand never pays for the flames -- nor one
@@ -274,7 +299,6 @@ export function ScoreResultView({
           </span>
         )}
       </div>
-      {!title && reveal && <div className="score__notitle" aria-hidden="true" />}
       </div>
 
       <div className={`score__yakus${part(real.length + extras.length > 0 ? 1 : steps.fu, 'fade')}`}>
