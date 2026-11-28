@@ -789,8 +789,9 @@ Second backlog round (2026-10-12), appended to `backlog.md`:
       (sanma: 1000 / 500 all, `HONBA`). Only with honba on the table, so
       only from the tracker: the plain calculator has no honba and asks
       none. On a multiple ron only the winner nearest the discarder (of
-      those entered so far) is shown them, as `ronDelta` pays them. The big
-      number stays the hand's own value.
+      those entered so far) is shown them, as `ronDelta` pays them. Since
+      2026-11-28 the big number and the split include them, and the pill
+      says how much ("Includes 600 for 2 honba").
 - [x] **Profile tiles** — the uma tile is gone. MAKApoints spans the row
       (`.stat--wide`): label and match count on the left, the total and the
       Players screen's rank badge (`.rankbadge`, metals for the podium,

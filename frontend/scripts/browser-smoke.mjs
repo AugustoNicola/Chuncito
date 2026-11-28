@@ -901,7 +901,9 @@ try {
   const who = await page.$eval('.score__who', (el) => el.textContent);
   check(who === 'Dani off Ana’s discard', `the score names the winner and the discarder (got "${who}")`);
   const honbaNote = await page.$eval('.score__honba', (el) => el.textContent).catch(() => null);
-  check(honbaNote === '+300 due to 1 honba', `the score says what the honba add (got "${honbaNote}")`);
+  check(honbaNote === 'Includes 300 for 1 honba', `the score says what the honba add (got "${honbaNote}")`);
+  const withHonbaPoints = await page.$eval('.score__points', (el) => el.textContent);
+  check(withHonbaPoints === '8,000', `the big number includes the honba: 7,700 + 300 (got ${withHonbaPoints})`);
   await shot('18-scored.png');
 
   await byText('Record this hand');
@@ -1035,9 +1037,9 @@ try {
     tiles: document.querySelectorAll('.handreview .handsummary .tile').length,
     yaku: [...document.querySelectorAll('.handreview .score__yaku span:first-child')].map((e) => e.textContent),
   }));
-  check(reviewed.points === '7,700' && reviewed.who === 'Dani off Ana’s discard' && reviewed.tiles === 14
+  check(reviewed.points === '8,000' && reviewed.who === 'Dani off Ana’s discard' && reviewed.tiles === 14
         && reviewed.yaku.includes('Pinfu'),
-        `the hand is read back with its tiles, yaku and value (got ${JSON.stringify(reviewed)})`);
+        `the hand is read back with its tiles, yaku and value, honba in (got ${JSON.stringify(reviewed)})`);
   await shot('38-hand-review.png');
   await page.click('.handreview .app__bar .btn');
   await page.waitForSelector('.timeline');
