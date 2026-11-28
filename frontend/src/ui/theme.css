@@ -768,8 +768,38 @@ button {
     inset 0 0 28px 8px color-mix(in srgb, var(--limit) 50%, transparent);
   animation: all-last-breathe 2.8s ease-in-out infinite alternate;
 }
+/* Arriving with a revealed result, in time with the total's burst (0.8s,
+   at its height 14% in): the frame fades up as a deeper, brighter glow
+   flares over it and is gone, and it breathes on from where it lands. */
+.limitframe--arrive {
+  animation:
+    limitframe-in 0.8s ease-out both,
+    all-last-breathe 2.8s ease-in-out 0.8s infinite alternate;
+}
+.limitframe--arrive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 0 0 10px var(--limit-a),
+    inset 0 0 64px 24px color-mix(in srgb, var(--limit) 80%, transparent);
+  opacity: 0;
+  animation: limitframe-flash 0.8s ease-out both;
+}
+@keyframes limitframe-in {
+  0%   { opacity: 0; }
+  14%  { opacity: 1; }
+  100% { opacity: 0.8; }
+}
+@keyframes limitframe-flash {
+  0%   { opacity: 0; }
+  14%  { opacity: 1; }
+  100% { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .limitframe { animation: none; }
+  .limitframe--arrive { animation: reveal-fade 0.3s ease-out both; }
+  .limitframe--arrive::after { animation: none; }
 }
 
 /* The table fills what is left between the bar and the bottom of the screen. */

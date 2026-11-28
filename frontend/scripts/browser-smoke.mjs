@@ -1701,6 +1701,15 @@ try {
   const marked = (row) => page.$$eval(row, (els) => els.map((e) => [
     e.firstChild.textContent.trim(), e.querySelector('.yaku__new') !== null]));
   await scoreBeto();
+  // A limit hand's frame comes with the revealed result, flaring up as the
+  // total does: four yaku and the fu in, some six seconds.
+  check(await page.$('.limitframe') === null, 'a revealed limit hand has no frame before its result');
+  await page.waitForSelector('.limitframe', { timeout: 10_000 });
+  await new Promise((r) => setTimeout(r, 110));
+  await shot('54a-frame-arrives.png');
+  check(await page.$('.limitframe.limitframe--arrive') !== null && await page.$('.score__result.reveal--pop') !== null,
+        'and it arrives with the result');
+  await page.click('.handsummary');   // past the reveal, for the screenshot
   await page.waitForSelector('.yaku__new', { timeout: 10_000 }).catch(() => {});
   const firstTime = await marked('.score__yaku:not(.score__yaku--extra) > span:first-child');
   check(firstTime.length === 4 && firstTime.every(([, isNew]) => isNew),

@@ -77,6 +77,17 @@ export function YakuWallLine({ wall }: { wall: YakuDora & { riichi: boolean } })
   );
 }
 
+/**
+ * A limit hand's glowing frame round the screen. Revealed, it arrives with
+ * the result: flaring up with the total's burst, then settling into its
+ * breathing. Whether it arrives is settled when it first appears, so the
+ * reveal ending under it does not restart its breathing.
+ */
+function LimitFrame({ arrive }: { arrive: boolean }) {
+  const [arriving] = useState(arrive);
+  return <div className={`limitframe${arriving ? ' limitframe--arrive' : ''}`} aria-hidden="true" />;
+}
+
 /** The reveal's pace: one yaku a second, as Mahjong Soul has it. */
 const STEP_MS = 1000;
 /** The buttons come this long after the result, and the reveal ends this long after them. */
@@ -195,7 +206,7 @@ export function ScoreResultView({
   return (
     <div className="score" data-tier={tier} data-reveal={steps.revealing ? '' : undefined}>
       {/* A limit hand frames the screen in its colour, as All Last does in red. */}
-      {tier !== 'none' && shown(steps.result) && <div className="limitframe" aria-hidden="true" />}
+      {tier !== 'none' && shown(steps.result) && <LimitFrame arrive={steps.revealing} />}
       {hand && showTiles && <HandSummary state={hand} />}
 
       {/* The result straight under the hand, the yaku that make it after:
