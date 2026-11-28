@@ -13,6 +13,7 @@ import { standingsOverTime, topLevel } from './matchState';
 import { StandingsChart } from './StandingsChart';
 import { durationLabel, handDurations } from './duration';
 import { levelName, levelTier, yakuName } from '../hand/yakuNames';
+import { inYakuOrder } from '../hand/yakuOrder';
 import { HandSummary } from '../hand/HandDisplay';
 import { YakuDoraMark } from '../hand/ScoreResultView';
 import { type YakuDora, wallOfRow, wonAfterRiichi, yakuDoraKind } from './yakuWall';
@@ -49,7 +50,7 @@ function WinLine({ win, names, showName, sanma, wall }: {
   /** A Tiktok hand's wall; null otherwise. */
   wall: YakuDora | null;
 }) {
-  const real = win.yakus.filter((y) => !PSEUDO_YAKU.has(y.yaku));
+  const real = inYakuOrder(win.yakus.filter((y) => !PSEUDO_YAKU.has(y.yaku)));
   const level = win.level && win.level !== 'sinNombre' ? levelName(win.level) : null;
 
   return (

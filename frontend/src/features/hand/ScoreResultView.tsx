@@ -10,6 +10,7 @@ import { PSEUDO_YAKU } from '../../scorer/types';
 import { HONBA, type HonbaRates, honbaExtra, paymentTotal } from '../match/scoring';
 import { type YakuDora, type YakuDoraKind, yakuDoraKind } from '../match/yakuWall';
 import { fuPartName, isYakumanLevel, levelName, levelTier, yakuName } from './yakuNames';
+import { inYakuOrder } from './yakuOrder';
 import { HandSummary } from './HandDisplay';
 import { Flames } from './Flames';
 import type { HandState } from './handState';
@@ -108,8 +109,8 @@ export function ScoreResultView({
   /** A Tiktok match's wall for this hand, and whether the winner declared riichi. */
   yakuDora?: YakuDora & { riichi: boolean };
 }) {
-  const real = result.yakus.filter((y) => !PSEUDO_YAKU.has(y.yaku));
-  const extras = result.yakus.filter((y) => PSEUDO_YAKU.has(y.yaku));
+  const real = inYakuOrder(result.yakus.filter((y) => !PSEUDO_YAKU.has(y.yaku)));
+  const extras = inYakuOrder(result.yakus.filter((y) => PSEUDO_YAKU.has(y.yaku)));
   const title = levelName(result.level);
   const split = paymentSplit(result.payment);
   // The engine reads dealership straight off the seat wind.

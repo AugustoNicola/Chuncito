@@ -13,6 +13,7 @@
 import type { HandRow, MatchState } from './matchState';
 import { potOnTable, seatsIn } from './matchState';
 import { levelName, levelTier, yakuName } from '../hand/yakuNames';
+import { inYakuOrder } from '../hand/yakuOrder';
 import { HandSummary } from '../hand/HandDisplay';
 import { NewMark, YakuDoraMark } from '../hand/ScoreResultView';
 import { type YakuDora, wonAfterRiichi, wallOfRow, yakuDoraKind } from './yakuWall';
@@ -35,7 +36,7 @@ function ValueLine({ win, name, showName, sanma, wonBefore, wall }: {
   /** What the winner had won with before this hand; null when unknown. */
   wonBefore: ReadonlySet<string> | null;
 }) {
-  const real = win.yakus.filter((y) => !PSEUDO_YAKU.has(y.yaku));
+  const real = inYakuOrder(win.yakus.filter((y) => !PSEUDO_YAKU.has(y.yaku)));
   const level = win.level && win.level !== 'sinNombre' ? levelName(win.level) : null;
 
   return (
