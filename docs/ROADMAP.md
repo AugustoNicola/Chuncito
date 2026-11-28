@@ -1100,7 +1100,15 @@ Asked in chat (2026-11-09), one commit each, in this order:
 
 ## Picking this up cold
 
-**State as of 2026-11-27** (the Backlog section above has the detail):
+**State as of 2026-11-28** (the Backlog section above has the detail):
+
+- 2026-11-28, committed, **not pushed**: the yaku display order is the
+  user's own, in `features/hand/yakuOrder.ts` (`YAKU_ORDER`, used by the
+  score, the timeline and the confirmation; `yakuOrder.test.ts` keeps it
+  complete); the browser test works on Firefox 161 (`history.back()` in
+  place of `page.goBack()`, which times out on the blocked navigation).
+  Protest Revolution for the limit names was tried and dropped at the
+  user's request -- don't bring it back unprompted.
 
 - 2026-11-27, pushed: a player box is tap for riichi, hold (500 ms) for
   the win, its strip "Hold for win" alternating with the stick while in
