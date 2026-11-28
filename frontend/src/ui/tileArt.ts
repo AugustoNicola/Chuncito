@@ -18,11 +18,15 @@ export function tileArt(name: string): string {
 }
 
 /**
- * Fetches every tile once the app is idle, so the first calculator of a
+ * Fetches every tile, and the limit names' font, once the app is idle, so the first calculator of a
  * session draws from the browser's cache instead of the network.
  */
 export function warmTileArt(): void {
-  const load = () => { for (const url of Object.values(ART)) new Image().src = url; };
+  const load = () => {
+    for (const url of Object.values(ART)) new Image().src = url;
+    // And the limit names' lettering, so a score's title never waits on it.
+    void document.fonts?.load("1em 'Chuncito Limit'").catch(() => {});
+  };
   // Safari has no idle callback: a couple of seconds in will do there.
   const idle = (window as { requestIdleCallback?: Window['requestIdleCallback'] }).requestIdleCallback;
   if (idle) idle.call(window, load, { timeout: 5000 });

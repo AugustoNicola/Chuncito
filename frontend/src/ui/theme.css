@@ -56,6 +56,8 @@
   --gap: 8px;
 
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* A limit hand's name, where it is the show (see below the tiers). */
+  --font-limit: 'Chuncito Limit', var(--font);
 }
 
 * { box-sizing: border-box; }
@@ -400,6 +402,19 @@ button {
  * hand burns (`.blaze`). --limit stays a flat colour for glows and borders,
  * since colour-mix needs one.
  */
+/* Trade Winds, by Sideshow (Font Diner), under the SIL Open Font License 1.1
+   (fonts/OFL.txt). Bundled so it is cached for good like the tiles, and cut
+   down to letters, digits, space and × -- all a limit's name needs -- 85 KB
+   to 20 KB. The license reserves the name "Trade Winds" for the unmodified
+   font, so the cut-down copy is called Chuncito Limit, inside and out. */
+@font-face {
+  font-family: 'Chuncito Limit';
+  src: url('./fonts/chuncito-limit.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 [data-tier="none"]      { --limit-a: #6fc0ff; --limit-b: #3a7fd5; --limit: var(--limit-none); }
 [data-tier="mangan"]    { --limit-a: #9df5b8; --limit-b: #17945a; --limit: var(--limit-mangan); }
 [data-tier="haneman"]   { --limit-a: #e2b6ff; --limit-b: #7b32d8; --limit: var(--limit-haneman); }
@@ -2383,3 +2398,34 @@ a.players__name:hover, a.players__name:focus-visible { color: var(--accent); }
 .timeline__hand--open[data-tier]:hover,
 .timeline__hand--open[data-tier]:focus-visible { border-color: var(--tier); }
 .timeline__hand--open:active { transform: scale(0.99); }
+
+/* A limit hand's name in its own lettering wherever it is the show: the
+   score's title, a Best hand that burns, the timeline's and confirmation's
+   level, a match's corner in the history. Not where it is only a choice to
+   make (the win menu's limit buttons, the history's "Mangan or above"). The
+   face has one weight: no synthesised bold. Last in the file, so it wins
+   over each element's own weight and spacing. */
+.score__title,
+.endscreen__bestvalue[data-burns],
+.timeline__level,
+.confirm__level,
+.history__item:not([data-tier="manual"]) .history__level {
+  font-family: var(--font-limit);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+}
+/* The title is gradient text, painted only inside its own box, and this
+   face reaches well outside it: a Y's tail drops ~0.18em below a 1.1 line,
+   a K leans left of its origin. Padding widens what is painted; the negative
+   margin keeps the gap below where it was. Its width is held to about seven
+   letters, so a two-word name (Kazoe / Double Yakuman) always breaks in two
+   rather than running to the screen's edges, and a one-word name never does. */
+.score__title {
+  padding: 0 0.1em 0.25em;
+  margin-bottom: -0.25em;
+  max-width: 7em;
+  text-wrap: balance;
+}
+/* A Best hand's box can be narrow (the profile's): centred if it wraps. */
+.endscreen__bestvalue[data-burns] { text-align: center; }
