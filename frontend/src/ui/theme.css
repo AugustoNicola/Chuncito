@@ -472,6 +472,8 @@ button {
 .score__result { display: flex; flex-direction: column; gap: 16px; overflow-x: clip; }
 /* The fu lines and the wall: one part too, arriving together after the yaku. */
 .score__fulines { display: block; }
+/* A title's room, held empty for an ordinary hand in a match (as a mangan's). */
+.score__notitle { visibility: hidden; }
 
 .score__hanfu {
   font-size: 1.15rem;
@@ -2500,9 +2502,10 @@ a.players__name:hover, a.players__name:focus-visible { color: var(--accent); }
   box-shadow: 0 0 10px 1px var(--glow);
   animation: reveal-streak 0.8s ease-out both;
 }
-/* The result is taller than a line: a rounder glow, the streak through its total. */
-.score__result.reveal--pop::before { width: 100%; height: 110%; }
-.score__result.reveal--pop::after { top: 62%; height: 3px; }
+/* The result is taller than a line: a bigger glow, and both centred on its
+   total (--burst-y, measured as it arrives). */
+.score__result.reveal--pop::before { width: 100%; height: 9rem; top: var(--burst-y, 50%); }
+.score__result.reveal--pop::after { top: var(--burst-y, 50%); height: 3px; }
 @keyframes reveal-glow {
   0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3, 0.5); }
   14%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }

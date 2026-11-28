@@ -5,7 +5,7 @@
  * dora / akaDora / uraDora are separated from real yaku, matching how the engine
  * already sorts them and how online clients present them.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Payment, ScoreResult } from '../../scorer/types';
 import { PSEUDO_YAKU } from '../../scorer/types';
 import { HONBA, type HonbaRates, honbaExtra, paymentTotal } from '../match/scoring';
@@ -179,6 +179,17 @@ export function ScoreResultView({
   const steps = useReveal(reveal, real.length + extras.length,
     result.fuParts.length > 0 || yakuDora !== undefined);
   const { part, shown } = steps;
+  // The result's burst centres on the total, wherever the title above has
+  // put it: measured as it arrives.
+  const resultRef = useRef<HTMLDivElement>(null);
+  const pointsRef = useRef<HTMLSpanElement>(null);
+  const resultShown = shown(steps.result);
+  useLayoutEffect(() => {
+    const box = resultRef.current, points = pointsRef.current;
+    if (!box || !points || !steps.revealing) return;
+    const b = box.getBoundingClientRect(), p = points.getBoundingClientRect();
+    box.style.setProperty('--burst-y', `${p.top + p.height / 2 - b.top}px`);
+  }, [resultShown]);
   const tier = levelTier(result.level);
 
   return (
@@ -189,7 +200,14 @@ export function ScoreResultView({
 
       {/* The result straight under the hand, the yaku that make it after:
           a limit hand's fire is the first thing on the screen. */}
-      <div className={`score__result${part(steps.result, 'pop')}`}>
+      <div className={`score__result${part(steps.result, 'pop')}`} ref={resultRef}>
+      {/* An ordinary hand has no title, but in a match it keeps a title's
+          room, so where the yaku start never tells a mangan from less. */}
+      {!title && reveal && (
+        <div className="blaze score__notitle" data-tier="mangan" aria-hidden="true">
+          <div className="score__title">&nbsp;</div>
+        </div>
+      )}
       {title && (
         // The title stands in front of its own fire; only limit hands have a
         // title, so an ordinary hand never pays for the flames -- nor one
@@ -211,7 +229,7 @@ export function ScoreResultView({
         </span>
         {/* A limit hand's total sits in a lens flare (theme.css). */}
         <span className="score__flare">
-          <span className="score__points">{paymentTotal(result.payment, players).toLocaleString()}</span>
+          <span className="score__points" ref={pointsRef}>{paymentTotal(result.payment, players).toLocaleString()}</span>
         </span>
         {attribution && (
           <span className="score__who">
