@@ -13,7 +13,7 @@ import { type YakuDora, type YakuDoraKind, yakuDoraKind } from '../match/yakuWal
 import { fuPartName, isYakumanLevel, levelName, levelTier, yakuName } from './yakuNames';
 import { inYakuOrder } from './yakuOrder';
 import { HandSummary } from './HandDisplay';
-import { FrameFire, Flames } from './Flames';
+import { Flames } from './Flames';
 import type { HandState } from './handState';
 
 /**
@@ -194,8 +194,8 @@ export function ScoreResultView({
 
   return (
     <div className="score" data-tier={tier} data-reveal={steps.revealing ? '' : undefined}>
-      {/* A limit hand sets the screen's edges on fire, in its colours. */}
-      {tier !== 'none' && shown(steps.result) && <FrameFire />}
+      {/* A limit hand frames the screen in its colour, as All Last does in red. */}
+      {tier !== 'none' && shown(steps.result) && <div className="limitframe" aria-hidden="true" />}
       {hand && showTiles && <HandSummary state={hand} />}
 
       {/* The result straight under the hand, the yaku that make it after:

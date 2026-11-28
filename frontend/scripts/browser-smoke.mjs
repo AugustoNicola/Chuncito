@@ -1701,7 +1701,6 @@ try {
   const marked = (row) => page.$$eval(row, (els) => els.map((e) => [
     e.firstChild.textContent.trim(), e.querySelector('.yaku__new') !== null]));
   await scoreBeto();
-  await page.click('.handsummary');   // past the reveal, for the screenshot
   await page.waitForSelector('.yaku__new', { timeout: 10_000 }).catch(() => {});
   const firstTime = await marked('.score__yaku:not(.score__yaku--extra) > span:first-child');
   check(firstTime.length === 4 && firstTime.every(([, isNew]) => isNew),

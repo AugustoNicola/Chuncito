@@ -9,7 +9,6 @@
  */
 import { useEffect, useRef } from 'react';
 import { startFire } from './fire';
-import { startFrameFire } from './frameFire';
 
 export function Flames({ text }: {
   /** The burning word's text: the fire is redrawn when it changes. */
@@ -44,19 +43,4 @@ export function BurningWord({ text, burn, className }: {
       <span className={className} data-burns="">{text}</span>
     </span>
   );
-}
-
-/**
- * The screen's edges on fire, for a limit hand (`frameFire.ts`), in the
- * colours of the nearest `[data-tier]`.
- */
-export function FrameFire() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    const palette = canvas?.closest<HTMLElement>('[data-tier]');
-    if (!canvas || !palette) return;
-    return startFrameFire(canvas, palette);
-  }, []);
-  return <canvas ref={ref} className="limitfire" aria-hidden="true" />;
 }

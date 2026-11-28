@@ -132,7 +132,7 @@ export function parseColour(text: string): [number, number, number] {
   return [0.6, 0.6, 0.6];
 }
 
-export function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
+function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
   const shader = gl.createShader(type);
   if (!shader) return null;
   gl.shaderSource(shader, source);
@@ -219,7 +219,7 @@ export function heatField(alpha: Uint8ClampedArray, w: number, h: number, reach:
 }
 
 /** 256 x 256 RGBA of seeded random bytes (mulberry32): the shader's noise. */
-export function noiseBytes(): Uint8Array {
+function noiseBytes(): Uint8Array {
   const bytes = new Uint8Array(256 * 256 * 4);
   let seed = 0x9e3779b9;
   for (let i = 0; i < bytes.length; i++) {
