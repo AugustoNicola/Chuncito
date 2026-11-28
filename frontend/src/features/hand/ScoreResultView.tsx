@@ -269,7 +269,7 @@ export function ScoreResultView({
         {/* The honba are in the total and the split above; this says how much. */}
         {extra && (
           <span className="score__honba">
-            Includes {extra}{winType === 'tsumo' ? ' all' : ''} for {honba} honba
+            +{extra}{winType === 'tsumo' ? ' all' : ''} due to {honba} honba
           </span>
         )}
       </div>
