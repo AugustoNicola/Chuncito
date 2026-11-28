@@ -323,6 +323,7 @@ try {
   const tier = await page.$eval('.score', (e) => e.dataset.tier);
   check(tier === 'none', `a 4 han hand uses the plain tier (got "${tier}")`);
   check(await page.$('.score[data-reveal]') === null, 'the plain calculator shows its score at once');
+  check(await page.$('.score__yaku[data-yakuman]') === null, 'and no yaku of a 4 han hand is a yakuman');
   const hanLabels = await page.$$eval('.score__han', (els) => els.map((e) => e.textContent));
   check(hanLabels.every((t) => /^\d+ han$/.test(t)),
         `each yaku line is labelled in han (got ${JSON.stringify(hanLabels)})`);
@@ -361,6 +362,10 @@ try {
   const ronLevel = await page.$eval('.score__title', (e) => e.textContent);
   check(JSON.stringify(ronYakus) === JSON.stringify(['Open Riichi Ron']) && ronLevel === 'Yakuman',
         `under the rule the ron is a yakuman (got ${JSON.stringify(ronYakus)}, ${ronLevel})`);
+  const yakumanLine = await page.$eval('.score__yaku', (e) => ({
+    marked: e.hasAttribute('data-yakuman'), color: getComputedStyle(e).color }));
+  check(yakumanLine.marked && yakumanLine.color === 'rgb(255, 210, 74)',
+        `a yakuman's line is in the yakuman gold (got ${JSON.stringify(yakumanLine)})`);
   await shot('03-open-riichi.png');
   await backToHand();
   await page.waitForSelector('.flaps__tab');

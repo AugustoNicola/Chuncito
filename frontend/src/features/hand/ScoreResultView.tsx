@@ -237,7 +237,8 @@ export function ScoreResultView({
         {real.map((y, i) => {
           const kind = doraKind(y.yaku);
           return (
-            <div className={`score__yaku${part(i + 1, 'pop')}`} key={y.yaku} data-dora={kind ?? undefined}>
+            <div className={`score__yaku${part(i + 1, 'pop')}`} key={y.yaku} data-dora={kind ?? undefined}
+                 data-yakuman={y.han >= 13 ? '' : undefined}>
               <span>
                 {yakuName(y.yaku)}
                 {kind && <YakuDoraMark kind={kind} />}

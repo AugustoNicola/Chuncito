@@ -444,6 +444,9 @@ button {
 .score__yaku--extra[data-yaku="nukiDora"] { --extra: #e0b84e; }
 .score__yaku--extra,
 .score__yaku--extra .score__han { color: var(--extra, var(--text-dim)); }
+/* A yakuman (13 han, or 26 for a double) is in the yakuman's gold. */
+.score__yaku[data-yakuman],
+.score__yaku[data-yakuman] .score__han { color: var(--limit-yakuman); }
 /* The fu breakdown: laid out like the yaku, but there to check rather than to
    read first -- smaller and grey. Not a `.score__yaku`: these are not yaku. */
 .score__fuline {
@@ -2459,6 +2462,7 @@ a.players__name:hover, a.players__name:focus-visible { color: var(--accent); }
 
 .reveal--pop { position: relative; isolation: isolate; --glow: #ffe6a8; }
 .score__yaku--extra.reveal--pop { --glow: var(--extra, #ffe6a8); }
+.score__yaku[data-yakuman].reveal--pop { --glow: var(--limit-yakuman); }
 .score__result.reveal--pop { --glow: var(--limit); }
 .reveal--pop > * { animation: reveal-in 0.7s linear both; }
 @keyframes reveal-in {
