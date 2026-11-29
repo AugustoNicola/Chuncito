@@ -187,14 +187,10 @@ try {
     button.click();
   }, text);
 
-  // Where a score's yaku start, below its hand, less its totals (which
-  // differ with the hand anyway: a split, honba): the same for a mangan and
-  // for less in a match, so the reveal cannot be read off the layout.
+  // How far below its hand a score's yaku start, as drawn (transform and all).
   const yakusGap = () => page.$eval('.score', (s) => Math.round(
     s.querySelector('.score__yakus').getBoundingClientRect().top
-    - s.querySelector('.handsummary').getBoundingClientRect().bottom
-    - s.querySelector('.score__totals').getBoundingClientRect().height));
-  let plainGap = null;
+    - s.querySelector('.handsummary').getBoundingClientRect().bottom));
 
   // A player box: a tap is a riichi, a hold (a press past HOLD_MS, 500 ms)
   // opens the win screen.
@@ -882,6 +878,10 @@ try {
     actions: await seen('.score__actions'), tiles: await seen('.handsummary') };
   check(atStart.tiles[0] && !atStart.result[0] && !atStart.actions[0] && atStart.yaku.every((v) => !v),
         `the reveal starts with the hand alone (got ${JSON.stringify(atStart)})`);
+  // ...with the yaku coming straight under it: the result's room opens later.
+  const liftedGap = await yakusGap();
+  const resultRoom = await page.$eval('.score__result', (el) => Math.round(el.getBoundingClientRect().height) + 16);
+  check(liftedGap === 16, `the yaku start straight under the hand (got ${liftedGap}px below it)`);
   await shot('18a-reveal-start.png');
   await new Promise((r) => setTimeout(r, 1080));
   await shot('18b-reveal-glow.png');
@@ -901,14 +901,13 @@ try {
   await new Promise((r) => setTimeout(r, 300));
   check(await page.$('.confirm') === null && await page.$('.score') !== null,
         'a tap that skips the reveal does not press the button that appears under it');
-  const callTitle = await page.$eval('.score__title', (el) => el.textContent);
-  check(callTitle === 'Ron' && await page.$('.score .flames') === null,
-        `a hand under mangan is titled by how it was won, with no fire (got "${callTitle}")`);
   const skipped = { result: await seen('.score__result'), yaku: await seen('.score__yaku'),
     actions: await seen('.score__actions'), fu: await seen('.score__fulines') };
   check(skipped.result[0] && skipped.actions[0] && skipped.fu[0] && skipped.yaku.every(Boolean),
         `a tap skips the reveal to the whole score (got ${JSON.stringify(skipped)})`);
-  plainGap = await yakusGap();
+  const openGap = await yakusGap();
+  check(openGap === liftedGap + resultRoom,
+        `skipped, the yaku drop to leave the result its room (got ${openGap}, from ${liftedGap} + ${resultRoom})`);
   const embeddedSeat = await page.$eval('.score__seat', (el) => el.textContent);
   check(embeddedSeat === 'Non-dealer ron',
         `the seat wind came from the seat, not a picker (got ${embeddedSeat})`);
@@ -934,9 +933,16 @@ try {
     () => !document.querySelector('.btn--primary')?.disabled, { timeout: 30_000 });
   await byText('Score hand');
   await page.waitForSelector('.score');
-  // Left alone, the reveal runs to its end: three yaku, the fu, the result,
-  // the buttons -- some five and a half seconds.
+  // Left alone, the reveal runs to its end: three yaku, the fu, the room
+  // opening, the result, the buttons -- some six and a half seconds.
   const revealStart = Date.now();
+  // The result's room opens first: the yaku are let down over a second.
+  await page.waitForSelector('.score__yakus.reveal--lowering', { timeout: 10_000 });
+  await new Promise((r) => setTimeout(r, 500));
+  const midway = await yakusGap();
+  await shot('18c0-reveal-opening.png');
+  check(midway > 30 && await page.$('.score__result.reveal--wait') !== null,
+        `the yaku are on their way down before the result comes (got ${midway}px below the hand)`);
   // The result's burst, at its height: centred on the total.
   await page.waitForSelector('.score__result.reveal--pop', { timeout: 10_000 });
   await new Promise((r) => setTimeout(r, 110));
@@ -949,7 +955,7 @@ try {
   check(Math.abs(burst) <= 2, `the result's burst is centred on the total (off by ${burst}px)`);
   await page.waitForSelector('.score:not([data-reveal])', { timeout: 10_000 });
   const revealMs = Date.now() - revealStart;
-  check(revealMs > 4500 && revealMs < 7500, `the reveal runs a second a part (took ${revealMs} ms)`);
+  check(revealMs > 5500 && revealMs < 8500, `the reveal runs a second a part (took ${revealMs} ms)`);
   check((await seen('.score__actions'))[0], 'and ends with the buttons');
   await byText('Record this hand');
   await page.waitForSelector('.confirm');
@@ -1740,9 +1746,6 @@ try {
         `a registered player's first win with a yaku marks it NEW (got ${JSON.stringify(firstTime)})`);
   check((await page.$eval('.yaku__new', (el) => getComputedStyle(el).color)) === 'rgb(255, 210, 74)',
         'NEW is in the yakuman gold');
-  const manganGap = await yakusGap();
-  check(plainGap !== null && Math.abs(manganGap - plainGap) <= 1,
-        `a mangan's yaku start where a 4 han hand's do, its totals aside (got ${manganGap} and ${plainGap})`);
   await shot('54-new-yaku.png');
   await byText('Record this hand');
   await page.waitForSelector('.confirm');

@@ -1123,10 +1123,11 @@ Asked in chat (2026-11-09), one commit each, in this order:
     glow-and-streak burst, the fu faded in, the result in a burst of its
     tier's colour (centred on the total via `--burst-y`), the buttons. Any
     tap or key skips it; the skipping tap's click is swallowed only on the
-    score's buttons. Every hand keeps a yakuman-sized title room
-    (`.score__titleroom`) so the layout gives nothing away; a hand under
-    mangan is titled "Ron"/"Tsumo" there, without fire. The plain
-    calculator is unchanged.
+    score's buttons. The yaku come straight under the hand (lifted by
+    `--lift`, measured) and are let down over a second to open the result's
+    own room just before it comes (2026-11-29; this replaced a fixed
+    yakuman-sized room and a "Ron"/"Tsumo" title). The plain calculator is
+    unchanged.
   - The limit frame flares in with the result (`.limitframe--arrive`) and
     flickers; the flare behind a limit total is much louder and reaches the
     screen's edge. A fire frame round the screen was tried and reverted at

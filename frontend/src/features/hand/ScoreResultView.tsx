@@ -108,12 +108,14 @@ const SETTLE_MS = 500;
 
 /**
  * Where the reveal is: 0 is the hand alone, 1..n each yaku line in turn,
- * then the fu lines, the result, the buttons, and `done`. Any tap or key
- * skips to the end, and so does a `false` start.
+ * then the fu lines, the opening of the result's room, the result, the
+ * buttons, and `done`. Any tap or key skips to the end, and so does a
+ * `false` start.
  */
 function useReveal(on: boolean, yakuLines: number, hasFu: boolean) {
   const fu = yakuLines + 1;
-  const result = hasFu ? fu + 1 : fu;
+  const open = hasFu ? fu + 1 : fu;
+  const result = open + 1;
   const actions = result + 1;
   const done = actions + 1;
   const [step, setStep] = useState(on ? 0 : done);
@@ -174,7 +176,7 @@ function useReveal(on: boolean, yakuLines: number, hasFu: boolean) {
   /** A part's class while revealing: unseen (keeping its place) before `from`, then arriving. */
   const part = (from: number, how: 'pop' | 'fade') =>
     !revealing ? '' : step >= from ? ` reveal--${how}` : ' reveal--wait';
-  return { revealing, part, shown: (from: number) => step >= from, fu, result, actions };
+  return { revealing, part, shown: (from: number) => step >= from, fu, open, result, actions };
 }
 
 export function ScoreResultView({
@@ -251,6 +253,21 @@ export function ScoreResultView({
     box.style.setProperty('--burst-y', `${p.top + p.height / 2 - b.top}px`);
   }, [resultShown]);
   const tier = levelTier(result.level);
+  // Until the result's turn, the yaku sit straight under the hand, lifted
+  // over the result's room by its height and the gap; then they are let down
+  // into place (a transform, for a phone) to open the room for it. Measured
+  // on arrival, and again once the title's face has loaded.
+  const yakusRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!steps.revealing) return;
+    const measure = () => {
+      const box = resultRef.current, yakus = yakusRef.current;
+      if (box && yakus) yakus.style.setProperty('--lift', `${box.offsetHeight + 16}px`);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+  }, []);
+  const lowered = !steps.revealing ? '' : shown(steps.open) ? ' reveal--lowering' : ' reveal--lifted';
 
   return (
     <div className="score" data-tier={tier} data-reveal={steps.revealing ? '' : undefined}>
@@ -261,27 +278,15 @@ export function ScoreResultView({
       {/* The result straight under the hand, the yaku that make it after:
           a limit hand's fire is the first thing on the screen. */}
       <div className={`score__result${part(steps.result, 'pop')}`} ref={resultRef}>
-      {/* In a match every hand keeps the same room for a title, the
-          biggest one's, so where the totals and the yaku fall never gives
-          the hand away while it is revealed. A limit hand's title sits at
-          the foot of it; an ordinary hand has none, and says how it was won
-          there instead, lettered as a title but without the fire. */}
-      {!title && reveal && (
-        <div className="score__titleroom">
-          <div className="score__title">{winType === 'tsumo' ? 'Tsumo' : 'Ron'}</div>
-        </div>
-      )}
       {title && (
         // The title stands in front of its own fire; only limit hands have a
         // title, so an ordinary hand never pays for the flames -- nor one
         // still waiting to be revealed.
-        <div className={reveal ? 'score__titleroom' : 'score__titleplain'}>
-          <div className="blaze">
-            {shown(steps.result) && <Flames text={title} />}
-            <div className={`score__title${isYakumanLevel(result.level) ? ' score__title--yakuman' : ''}`}
-                 data-burns="">
-              {title}
-            </div>
+        <div className="blaze">
+          {shown(steps.result) && <Flames text={title} />}
+          <div className={`score__title${isYakumanLevel(result.level) ? ' score__title--yakuman' : ''}`}
+               data-burns="">
+            {title}
           </div>
         </div>
       )}
@@ -315,7 +320,8 @@ export function ScoreResultView({
       </div>
       </div>
 
-      <div className={`score__yakus${part(real.length + extras.length > 0 ? 1 : steps.fu, 'fade')}`}>
+      <div className={`score__yakus${part(real.length + extras.length > 0 ? 1 : steps.fu, 'fade')}${lowered}`}
+           ref={yakusRef}>
         {real.map((y, i) => {
           const kind = doraKind(y.yaku);
           return (

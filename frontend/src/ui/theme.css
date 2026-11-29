@@ -479,19 +479,12 @@ button {
 }
 /* The fu lines and the wall: one part too, arriving together after the yaku. */
 .score__fulines { display: block; }
-/*
- * A title's room in a match: the biggest one-line title's blaze, a
- * yakuman's -- room for its fire (2.2rem x its --heat of 1.3) over a 3.2rem
- * title at line-height 1.1. A limit hand's title sits at its foot, and an
- * ordinary hand's "Ron" or "Tsumo". (Only a two-line name, a double
- * yakuman's, runs past it.) Out of a match the title takes the room it needs.
- */
-.score { --title-room: calc(2.2rem * 1.3 + 3.2rem * 1.1); }
-.score__titleroom {
-  min-height: var(--title-room);
-  display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
-}
-.score__titleplain { display: flex; flex-direction: column; align-items: center; }
+/* While a score is revealed, its yaku sit straight under the hand, lifted
+   over the result's room (--lift, measured); just before the result comes
+   they are let down into place, opening the room it needs -- a yakuman's
+   fire more than a mangan's. */
+.score__yakus.reveal--lifted { transform: translateY(calc(-1 * var(--lift, 0px))); }
+.score__yakus.reveal--lowering { transform: none; transition: transform 1s ease-in-out; }
 
 .score__hanfu {
   font-size: 1.15rem;
