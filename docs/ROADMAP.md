@@ -1242,10 +1242,10 @@ Asked in chat (2026-11-09), one commit each, in this order:
   are committed now. Rough notes not yet in `backlog.md`: deleting players (a
   question), easier access to "every match" from a profile, a Back button at
   the end of a match, a hand cheat sheet on the home screen.
-- **Mahjonglog's work is uncommitted** in `/home/lambda/develop/Mahjonglog`
-  (open riichi, house rules, double yakuman, the fu breakdown — 487 tests),
-  next to the user's own older uncommitted work there. The vendored copy is
-  in sync with that working tree; the user decides how to commit it.
+- **Mahjonglog is committed** (2026-12-08, at the user's request:
+  `83fbdd2` on its `gus` branch, not pushed). One commit holds open riichi,
+  house rules, double yakuman, the fu breakdown and the `kita` flag (505
+  tests). The vendored copy matches it.
 - The client asks the engine `resultadoDeVictoria/7` (rules in, fu breakdown
   out). A new upstream file must also be listed in `prologSource.ts`
   (`prologSource.test.ts` catches it).
