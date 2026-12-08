@@ -1101,6 +1101,36 @@ Asked in chat (2026-11-09), one commit each, in this order:
 
 ## Picking this up cold
 
+**State as of 2026-12-07** (four tasks asked in chat; not pushed):
+
+- Done, committed, all tests green (unit, backend 63, browser):
+  - `db7961f` **Hold a tile key for its red five** (`pressKey`/`keyDisabled`/
+    `keyFace` in `handState.ts`; `useTapOrHold` moved to `ui/`). A tap takes
+    the red five by itself when it is the only copy left.
+  - `750ab83` **Hand values include honba everywhere** (`handValue` in
+    `matchState.ts`, `honbaTaker`/`honbaWon` in `scoring.ts`, `_honba_won()`
+    in `store.py` for the profile's Best hand and average win). Riichi sticks
+    left out, as on the score screen. The profile's Hand values histogram is
+    still priced as a non-dealer ron *on purpose* (it measures hand size).
+    Ask the user if they want that changed too.
+  - `ffa513b` **Rinshan after a kita**: Mahjonglog (uncommitted upstream, 505
+    tests) takes a new `kita` flag; `toFlags` sends it when kita > 0.
+- **In progress, UNCOMMITTED in the working tree: expiring stuck matches.**
+  `sync.ts`: `QUIET_AFTER_MS` (48h), `lastActivity(rows)`, `quiet()` hides a
+  record from the status/panel/dot (a pending save is still sent quietly),
+  `dismiss(id?)` (stores `dismissedAt`, cleared by newer activity),
+  `isStale(state)`. `App.tsx` stops reopening a stale in-progress mirror the
+  server already has. `SyncPanel.tsx` has Dismiss buttons; `.sync__dismiss` in
+  theme.css. **Still to do:** 3 `sync.test.ts` tests fail, probably because
+  the test matches' dates are already >48h old: pass a `now` to `SyncQueue` in
+  those tests (it is the 4th constructor argument). Then add tests for quiet,
+  dismiss and isStale, run `npm run test:browser`, and commit.
+- **Found, not fixed (tell the user):** discarding a match, or "Start a
+  different match", sends a DELETE that the server carries out whatever the
+  revision. So a stale phone discarding a match that another phone carried on
+  deletes the real match. Fix: send the revision with the DELETE and have the
+  server refuse a mismatch with 409.
+
 **State as of 2026-11-28** (the Backlog section above has the detail):
 
 - 2026-11-28, pushed: the yaku display order is the
