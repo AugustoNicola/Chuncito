@@ -295,6 +295,7 @@ class BestHand(Wire):
     level: str | None
     han: int | None
     fu: int | None
+    # What it paid, honba included (`handValue` in matchState.ts).
     points_won: int | None
     hand_tiles: str | None
     # Which hand of the match, and whose win: what the profile opens it by.
@@ -334,7 +335,8 @@ class PlayerStats(Wire):
     mp_matches: int
     wins: int
     tsumo_wins: int
-    # Summed over `wins`, for the average win; see `hand_wins.points_won`.
+    # Summed over `wins`, for the average win: `hand_wins.points_won` plus the
+    # honba each win took (`handValue` in matchState.ts).
     points_won_total: int
     deal_ins: int
     riichis: int

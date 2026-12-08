@@ -936,7 +936,7 @@ try {
   await byText('Record this hand');
   await page.waitForSelector('.confirm');
   const scoredValue = await page.$eval('.confirm__points', (el) => el.textContent);
-  check(scoredValue === '7,700', `the confirmation shows the scored value (got ${scoredValue})`);
+  check(scoredValue === '8,000', `the confirmation shows the score screen's value, honba included (got ${scoredValue})`);
   const confirmTitle = await page.$eval('.app__title', (el) => el.textContent);
   check(confirmTitle === 'Dani ron off Ana', `the confirmation names the discarder (got "${confirmTitle}")`);
   // Back from the review returns to the hand as it was, not an empty form.

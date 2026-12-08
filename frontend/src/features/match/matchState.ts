@@ -26,7 +26,7 @@ import {
 } from './seats';
 import {
   LIMIT_BASE, RIICHI_STICK, type Delta, type WinPayment, baseFromResult, deltaOf, drawDelta,
-  honbaRatesOf, placements,
+  honbaRatesOf, honbaTaker, honbaWon, placements,
   nagashiDelta, paymentFor, paymentTotal, ronDelta, tsumoDelta, zeroDelta,
 } from './scoring';
 import { type Rng, type YakuWall, drawWall, hideLast, revealNext, revealedOf } from './yakuWall';
@@ -111,7 +111,10 @@ export interface WinRow {
   level: Level | null;
   /** Before the dealer/ron multiplier; compares hands across matches. */
   basePoints: number | null;
-  /** What this winner actually collected, honba and sticks aside. */
+  /**
+   * What this winner collected for the hand, honba and sticks aside. Shown
+   * through `handValue`, which adds the honba, as the score screen does.
+   */
   pointsWon: number | null;
   /** True when han/fu were typed in rather than scored from tiles. */
   isManual: boolean;
@@ -920,6 +923,24 @@ export interface BestHand {
   win: WinRow;
   /** Which hand of the match it was. */
   seq: number;
+  /** What it was worth (`handValue`). */
+  value: number | null;
+}
+
+/**
+ * A win's value wherever one is shown: what the winner was paid for the hand,
+ * honba included -- the score screen's total. The payment already holds the
+ * dealer's rate and sanma's smaller tsumo (`paymentTotal`); the honba go to
+ * one winner of a multiple ron, at the match's rates, and a nagashi mangan
+ * takes them as a tsumo. Riichi sticks are the table's, not the hand's.
+ */
+export function handValue(win: WinRow, row: HandRow,
+                          config: { players: PlayerCount; tiktok?: boolean }): number | null {
+  if (win.pointsWon === null) return null;
+  const taker = honbaTaker(row.wins.map((w) => w.winnerSeat), row.dealInSeat, config.players);
+  if (row.honba === 0 || taker !== win.winnerSeat) return win.pointsWon;
+  const mode = row.dealInSeat === null ? 'tsumo' : 'ron';
+  return win.pointsWon + honbaWon(honbaRatesOf(config), mode, row.honba, config.players);
 }
 
 /**
@@ -938,7 +959,7 @@ export function bestHand(state: MatchState): BestHand | null {
       const key: [number, number] = [rankOf(win.level), win.basePoints ?? 0];
       if (key[0] > bestKey[0] || (key[0] === bestKey[0] && key[1] > bestKey[1])) {
         bestKey = key;
-        best = { seat: win.winnerSeat, win, seq: row.seq };
+        best = { seat: win.winnerSeat, win, seq: row.seq, value: handValue(win, row, state.config) };
       }
     }
   }

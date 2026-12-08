@@ -130,6 +130,28 @@ def _mp_result():
     return mp.final_score - c.target_score + func.coalesce(mp.uma_points, 0) * 1000 + oka + MP_BONUS
 
 
+def _honba_won():
+    """
+    What the honba added to a win, in points: `handValue` in matchState.ts,
+    which is what the score screen totals. On a tsumo every payer pays them;
+    on a ron only the winner nearest the discarder in turn order takes them.
+    Sanma's rates, and a Tiktok match's at either table, are 1000 on a ron and
+    500 a payer on a tsumo; otherwise 300 and 100. Needs `hands`, `hand_wins`
+    and `matches` in the query.
+    """
+    c, h, w = m.matches.c, m.hands.c, m.hand_wins.c
+    other = m.hand_wins.alias('honba_rival')
+    distance = lambda seat: (seat - h.deal_in_seat + c.players) % c.players  # noqa: E731
+    nearest = ~exists().where(other.c.hand_id == h.id,
+                              distance(other.c.winner_seat) < distance(w.winner_seat))
+    sanma_rates = (c.players == 3) | c.tiktok
+    return case(
+        (h.outcome == 'tsumo',
+         h.honba * case((sanma_rates, 500), else_=100) * (c.players - 1)),
+        ((h.outcome == 'ron') & nearest, h.honba * case((sanma_rates, 1000), else_=300)),
+        else_=0)
+
+
 def _mp_totals(conn: Connection, player_id: str | None = None) -> dict[str, tuple[int, int]]:
     """
     (points, matches) per registered player, over ranked, finished, non-test
@@ -538,16 +560,19 @@ def player_stats(conn: Connection, slug: str, players: int) -> PlayerStats | Non
         func.count().filter(~riichi_won & w.winner_open.is_(False)),
         func.count().filter(~riichi_won & w.winner_open.is_(True)),
         func.count().filter(~riichi_won & w.winner_open.is_(None)),
-        # What the hands paid, dealer bonus included, honba and sticks not.
-        func.coalesce(func.sum(w.points_won), 0),
-    ).select_from(my_wins).where(won)).one()
+        # What the hands paid, dealer bonus and honba included, sticks not.
+        func.coalesce(func.sum(w.points_won + _honba_won()), 0),
+    ).select_from(my_wins.join(m.matches, c.id == h.match_id)).where(won)).one()
 
     best = conn.execute(
         select(c.id, c.name, h.round_wind, h.round_number,
-               w.level, w.han, w.fu, w.points_won, w.hand_tiles, h.seq, w.winner_seat)
+               w.level, w.han, w.fu, (w.points_won + _honba_won()).label('points_won'),
+               w.hand_tiles, h.seq, w.winner_seat)
         .select_from(my_wins.join(m.matches, c.id == h.match_id))
         .where(won)
-        .order_by(w.level_rank.desc().nulls_last(), w.base_points.desc().nulls_last(), c.started_at)
+        # Ranked by the hand's own size, as `bestHand` does; shown with what it paid.
+        .order_by(w.level_rank.desc().nulls_last(), w.base_points.desc().nulls_last(),
+                  c.started_at, h.seq)
         .limit(1)).first()
 
     # The yaku, unlike the rest, are over every kind of match: a pinfu is a

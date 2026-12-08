@@ -18,8 +18,8 @@ import { decodeHandTiles } from '../hand/handTiles';
 import type { HandState } from '../hand/handState';
 import { ScoreResultView } from '../hand/ScoreResultView';
 import type { HandRow, MatchState, WinRow } from './matchState';
-import { type Seat, dealerOf, roundLabel, seatWindOf, turnDistance } from './seats';
-import { honbaRatesOf, paymentFor } from './scoring';
+import { type Seat, dealerOf, roundLabel, seatWindOf } from './seats';
+import { honbaRatesOf, honbaTaker, paymentFor } from './scoring';
 import { wallOfRow, wonAfterRiichi } from './yakuWall';
 import { agreedFuParts, replayQuery } from './fuReplay';
 
@@ -76,18 +76,6 @@ function paymentOf(win: WinRow, row: HandRow, state: MatchState): Payment | null
   return win.pointsWon !== null ? { kind: 'ron', total: win.pointsWon } : null;
 }
 
-/**
- * Who took the honba: the only winner, or of several on one discard the
- * nearest to the discarder, as `recordHand` paid it.
- */
-function honbaTaker(row: HandRow, players: 3 | 4): Seat | null {
-  if (row.wins.length === 0) return null;
-  if (row.dealInSeat === null || row.wins.length === 1) return row.wins[0]!.winnerSeat;
-  const from = row.dealInSeat;
-  return [...row.wins].sort((a, b) =>
-    turnDistance(from, a.winnerSeat, players) - turnDistance(from, b.winnerSeat, players))[0]!.winnerSeat;
-}
-
 function WinReview({ state, row, win }: { state: MatchState; row: HandRow; win: WinRow }) {
   const players = state.config.players;
   const names = state.config.seats.map((s) => s.name);
@@ -127,7 +115,7 @@ function WinReview({ state, row, win }: { state: MatchState; row: HandRow; win: 
     return <p className="handreview__none">{names[win.winnerSeat]}: no score was kept for this hand.</p>;
   }
   const wall = wallOfRow(row);
-  const taker = honbaTaker(row, players);
+  const taker = honbaTaker(row.wins.map((w) => w.winnerSeat), row.dealInSeat, players);
 
   return (
     <ScoreResultView

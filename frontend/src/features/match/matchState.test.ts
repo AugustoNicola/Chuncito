@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_UMA, type HandInput, type MatchConfig, type MatchState,
   LEFTOVER_NOTE, adjustScore, adjustScores, advanceRoundManually, createMatch, endMatchManually,
-  IMPORTED_NOTE, canSaveAsEast, continueAsSouth, enteredMatch, enteredScoresProblem, isAllLast, maxLevel, potOnTable, recordHand, saveAsEast, standingsOverTime, toggleRiichi, undoLastHand,
+  IMPORTED_NOTE, bestHand, canSaveAsEast, handValue, continueAsSouth, enteredMatch, enteredScoresProblem, isAllLast, maxLevel, potOnTable, recordHand, saveAsEast, standingsOverTime, toggleRiichi, undoLastHand,
 } from './matchState';
 import { enterPlayedMatch, fourPlayerConfig, nameOfTest, playEverything } from './testMatches';
 import { fromRows, toRows } from './rows';
@@ -662,6 +662,49 @@ describe('multiple ron', () => {
     const before = start();
     const after = play(before, multiRon(2, 0, [1, 3]));
     expect(undoLastHand(after)).toEqual(before);
+  });
+});
+
+describe('what a hand is worth', () => {
+  /**
+   * With no riichi sticks about, a win's value is exactly what its winner
+   * gained: the payment at the table's size, plus the honba they took.
+   */
+  const gained = (state: MatchState, input: HandInput) => {
+    const { state: next, row } = recordHand(state, input);
+    return row.wins.map((w) => ({
+      value: handValue(w, row, state.config),
+      gained: next.scores[w.winnerSeat]! - state.scores[w.winnerSeat]!,
+    }));
+  };
+  // Dealer repeats to build honba: two dealer rons leave honba 2.
+  const repeated = (over: Partial<MatchConfig> = {}) =>
+    play(play(start(over), win(0, 0, { dealIn: 1 })), win(0, 0, { dealIn: 2 }));
+
+  it('includes the honba on a ron and on a tsumo', () => {
+    expect(gained(repeated(), win(1, 0, { dealIn: 2 }))).toEqual([{ value: 3900 + 600, gained: 4500 }]);
+    expect(gained(repeated(), win(1, 0, { mode: 'tsumo' })))
+      .toEqual([{ value: 4000 + 600, gained: 4600 }]);
+  });
+
+  it('gives the honba of a multiple ron to the nearest winner only', () => {
+    expect(gained(repeated(), multiRon(1, 0, [2, 3]))).toEqual([
+      { value: 3900 + 600, gained: 4500 }, { value: 3900, gained: 3900 },
+    ]);
+  });
+
+  it("follows sanma's tsumo and honba, and Tiktok's", () => {
+    const sanma = config({ players: 3, seats: config().seats.slice(0, 3), uma: [15, 0, -15], startingPoints: 35000 });
+    const s = play(play(createMatch(sanma), win(0, 0, { dealIn: 1 })), win(0, 0, { dealIn: 2 }));
+    // 1,000 / 2,000 from two payers, and 500 a payer for each of 2 honba.
+    expect(gained(s, win(1, 0, { mode: 'tsumo' }))).toEqual([{ value: 3000 + 2000, gained: 5000 }]);
+    expect(gained(repeated({ tiktok: true }), win(1, 0, { mode: 'tsumo' })))
+      .toEqual([{ value: 4000 + 3000, gained: 7000 }]);
+  });
+
+  it("is the best hand's value too", () => {
+    const s = play(repeated(), win(1, 0, { dealIn: 2, han: 5 }));
+    expect(bestHand(s)?.value).toBe(8000 + 600);
   });
 });
 

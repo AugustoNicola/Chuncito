@@ -31,7 +31,7 @@ import { levelName, levelTier } from '../hand/yakuNames';
 import type { HandValue, MatchState, WinEntry } from './matchState';
 import { dealerSeat, seatsIn } from './matchState';
 import {
-  LIMIT_BASE, MANUAL_FU, MANUAL_HAN, basePoints, honbaRatesOf, levelFor, manualReachable, paymentFor,
+  LIMIT_BASE, MANUAL_FU, MANUAL_HAN, basePoints, honbaRatesOf, honbaWon, levelFor, manualReachable, paymentFor,
   paymentTotal, type ManualShape,
 } from './scoring';
 import { revealedOf } from './yakuWall';
@@ -166,12 +166,14 @@ export function WinMenu({ state, winner, draft, onRecord, onCancel }: {
   /**
    * The honba this winner collects: all of them on a tsumo; on a ron only the
    * winner nearest the discarder is paid them (`ronDelta`), so of the winners
-   * entered so far.
+   * entered so far (the one on screen included).
    */
   const honbaFor = (seat: Seat): number => {
     if (mode === 'tsumo') return state.honba;
     if (dealIn === null) return 0;
-    const nearer = staged.some((w) => turnDistance(dealIn, w.winner, players) < turnDistance(dealIn, seat, players));
+    const others = [...staged.map((w) => w.winner), ...(current === null ? [] : [current])]
+      .filter((other) => other !== seat);
+    const nearer = others.some((other) => turnDistance(dealIn, other, players) < turnDistance(dealIn, seat, players));
     return nearer ? 0 : state.honba;
   };
 
@@ -225,8 +227,11 @@ export function WinMenu({ state, winner, draft, onRecord, onCancel }: {
     ? LIMIT_BASE[limit] ?? null
     : (han !== null && fu !== null ? basePoints(han, fu) : null);
 
-  const preview = manualBase !== null
-    ? paymentTotal(paymentFor(manualBase, isDealer, mode), players)
+  // What a win is worth with the honba it takes (`handValue`'s rule).
+  const withHonba = (total: number, seat: Seat): number =>
+    total + (honbaFor(seat) > 0 ? honbaWon(honbaRatesOf(state.config), mode, state.honba, players) : 0);
+  const preview = manualBase !== null && current !== null
+    ? withHonba(paymentTotal(paymentFor(manualBase, isDealer, mode), players), current)
     : null;
 
   const manualValue = (): HandValue | null => {
@@ -294,7 +299,7 @@ export function WinMenu({ state, winner, draft, onRecord, onCancel }: {
                 <button key={w.winner} type="button" className="chip chip--staged"
                         onClick={() => setStaged(staged.filter((x) => x.winner !== w.winner))}
                         title="Remove this winner">
-                  {nameOf(w.winner)} · {paymentTotal(w.value.payment, players).toLocaleString()} ✕
+                  {nameOf(w.winner)} · {withHonba(paymentTotal(w.value.payment, players), w.winner).toLocaleString()} ✕
                 </button>
               ))}
             </div>
@@ -452,7 +457,7 @@ export function WinMenu({ state, winner, draft, onRecord, onCancel }: {
         {/* The value as entered; nothing until there is one. */}
         {current !== null && preview !== null && (
           <div className="status">
-            {`${preview.toLocaleString()} points${state.honba > 0 ? ` + ${state.honba} honba` : ''}`}
+            {`${preview.toLocaleString()} points${honbaFor(current) > 0 ? ` with ${state.honba} honba` : ''}`}
           </div>
         )}
 

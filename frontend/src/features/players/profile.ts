@@ -25,6 +25,7 @@ export interface PlacedMatch {
 export interface BestHand {
   matchId: string; matchName: string; roundWind: string; roundNumber: number;
   level: string | null; han: number | null; fu: number | null;
+  /** What it paid, honba included (`handValue`). */
   pointsWon: number | null; handTiles: string | null;
   /** Which hand of the match and whose win; absent from an older server. */
   handSeq?: number; winnerSeat?: number;
@@ -47,8 +48,9 @@ export interface PlayerStats {
   wins: number;
   tsumoWins: number;
   /**
-   * What the wins paid, summed: each hand's value as paid, the dealer's bonus
-   * included, honba and riichi sticks not -- the average is "a typical win".
+   * What the wins paid, summed: each hand's value as the score screen shows
+   * it (`handValue`), the dealer's bonus and honba included, riichi sticks
+   * not -- the average is "a typical win".
    */
   pointsWonTotal: number;
   dealIns: number;

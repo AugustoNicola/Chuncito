@@ -108,7 +108,7 @@ export function MatchOutcome({ state, linkPlayers = false, ranked = state.ranked
                          : levelName(best.win.level!)} />
           <span className="endscreen__bestwho">
             <PlayerName seat={state.config.seats[best.seat]!} link={linkPlayers} />
-            {best.win.pointsWon !== null && ` · ${best.win.pointsWon.toLocaleString()}`}
+            {best.value !== null && ` · ${best.value.toLocaleString()}`}
           </span>
           {best.win.handTiles && <HandSummary state={decodeHandTiles(best.win.handTiles, state.config.players === 3)} />}
         </div>

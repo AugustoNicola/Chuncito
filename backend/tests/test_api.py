@@ -364,9 +364,11 @@ def test_a_profile_counts_only_what_that_player_did(unlocked):
     # Fresh players, so the matches other tests saved do not count here.
     ana = unlocked.post('/api/players', json={'displayName': 'Stats Ana'}).json()
     beto = unlocked.post('/api/players', json={'displayName': 'Stats Beto'}).json()
+    dani = unlocked.post('/api/players', json={'displayName': 'Stats Dani'}).json()
     rows = fixture('four-player-finished', 'stats-4p')
     rows['matchPlayers'][0]['playerId'] = ana['id']
     rows['matchPlayers'][1]['playerId'] = beto['id']
+    rows['matchPlayers'][3]['playerId'] = dani['id']
     assert put(unlocked, rows).status_code == 200
     # A test match never counts.
     hidden = fixture('four-player-finished', 'stats-test')
@@ -386,8 +388,9 @@ def test_a_profile_counts_only_what_that_player_did(unlocked):
     assert b['hands'] == 6
     # Two rons (one after riichi); the nagashi mangan pays but is not a won hand.
     assert (b['wins'], b['tsumoWins'], b['dealIns'], b['riichis']) == (2, 0, 0, 1)
-    # Two non-dealer mangan rons; the nagashi's payment is not a win's.
-    assert b['pointsWonTotal'] == 16000
+    # Two non-dealer mangan rons, the second with the double ron's 2 honba
+    # (Beto sat nearer the discarder); the nagashi's payment is not a win's.
+    assert b['pointsWonTotal'] == 16000 + 600
     # MAKApoints: 1st on 38,800 against a 30,000 target, +20 uma, +20 oka,
     # +5 for playing. The test match does not count, though it is ranked too.
     assert (b['mpPoints'], b['mpMatches']) == (38800 - 30000 + 20000 + 20000 + 5000, 1)
@@ -397,6 +400,8 @@ def test_a_profile_counts_only_what_that_player_did(unlocked):
     assert listed[beto['id']]['matches'] == b['matchesFour'] + b['matchesSanma']
     assert b['winMethods'] == {'riichi': 1, 'dama': 1, 'open': 0, 'unknown': 0}
     assert b['bestHand']['level'] == 'mangan' and b['bestHand']['matchId'] == 'stats-4p'
+    # The first of the two equal mangan: the one without honba.
+    assert (b['bestHand']['handSeq'], b['bestHand']['pointsWon']) == (1, 8000)
     # Named by hand and seat, so the profile can open that very win.
     assert any(wn['handSeq'] == b['bestHand']['handSeq'] and wn['winnerSeat'] == b['bestHand']['winnerSeat']
                and wn['level'] == 'mangan' for wn in rows['handWins'])
@@ -408,6 +413,10 @@ def test_a_profile_counts_only_what_that_player_did(unlocked):
 
     # Both rons were mangan (base 2000); the 4000-point tsumo was someone else's.
     assert b['winValues'] == [{'level': 'mangan', 'basePoints': 2000, 'count': 2}]
+
+    # Dani won the same double ron sitting farther from the discarder: no honba.
+    d = unlocked.get(f"/api/players/{dani['slug']}/stats").json()
+    assert (d['pointsWonTotal'], d['bestHand']['pointsWon']) == (2600, 2600)
 
     a = unlocked.get(f"/api/players/{ana['slug']}/stats").json()
     assert a['placementCounts'] == [0, 0, 0, 1]

@@ -11,7 +11,7 @@
  * differ.
  */
 import type { HandRow, MatchState } from './matchState';
-import { potOnTable, seatsIn } from './matchState';
+import { handValue, potOnTable, seatsIn } from './matchState';
 import { levelName, levelTier, yakuName } from '../hand/yakuNames';
 import { inYakuOrder } from '../hand/yakuOrder';
 import { HandSummary } from '../hand/HandDisplay';
@@ -29,7 +29,9 @@ function roundPhrase(label: string, honba: number): string {
   return `${label} · ${honba} repeat${honba === 1 ? '' : 's'}`;
 }
 
-function ValueLine({ win, name, showName, sanma, wonBefore, wall }: {
+function ValueLine({ win, value, name, showName, sanma, wonBefore, wall }: {
+  /** What it is worth, honba included (`handValue`). */
+  value: number | null;
   win: HandRow['wins'][number]; name: string; showName: boolean; sanma: boolean;
   /** A Tiktok hand's wall; null otherwise. */
   wall: YakuDora | null;
@@ -50,8 +52,8 @@ function ValueLine({ win, name, showName, sanma, wonBefore, wall }: {
         {level && (
           <span className="confirm__level" data-tier={levelTier(win.level!)}>{level}</span>
         )}
-        {win.pointsWon !== null && (
-          <span className="confirm__points">{win.pointsWon.toLocaleString()}</span>
+        {value !== null && (
+          <span className="confirm__points">{value.toLocaleString()}</span>
         )}
       </div>
       {real.length > 0 && (
@@ -141,6 +143,7 @@ export function ConfirmChange({
             </span>
             {row.wins.map((win) => (
               <ValueLine key={win.winnerSeat} win={win}
+                         value={handValue(win, row, before.config)}
                          name={names[win.winnerSeat] ?? ''}
                          showName={row.wins.length > 1}
                          sanma={before.config.players === 3}

@@ -56,6 +56,27 @@ export function honbaExtra(rates: HonbaRates, mode: 'ron' | 'tsumo', honba: numb
   return mode === 'ron' ? rates.ron * honba : rates.tsumoEach * honba;
 }
 
+/**
+ * Everything the honba add to a win that takes them: on a ron the discarder's
+ * whole extra, on a tsumo every payer's (so sanma's two payers, not three).
+ */
+export function honbaWon(rates: HonbaRates, mode: 'ron' | 'tsumo', honba: number,
+                         players: PlayerCount): number {
+  return mode === 'ron' ? rates.ron * honba : rates.tsumoEach * honba * (players - 1);
+}
+
+/**
+ * Which winner takes the honba: the only one, or of several on one discard
+ * the nearest to the discarder in turn order (as `ronDelta` pays them).
+ */
+export function honbaTaker(winners: readonly Seat[], dealIn: Seat | null,
+                           players: PlayerCount): Seat | null {
+  if (winners.length === 0) return null;
+  if (dealIn === null) return winners[0]!;
+  return [...winners].sort((a, b) =>
+    turnDistance(dealIn, a, players) - turnDistance(dealIn, b, players))[0]!;
+}
+
 /** A riichi declaration costs 1000, which becomes a stick on the table. */
 export const RIICHI_STICK = 1000;
 

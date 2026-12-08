@@ -5,11 +5,11 @@
  * screen will do against the server in Phase 4, which is the point of the
  * timeline being a plain list of rows rather than a fold over events.
  */
-import type { HandRow, MatchState, SeatPlayer, Standing, WinRow } from './matchState';
+import type { HandRow, MatchConfig, MatchState, SeatPlayer, Standing, WinRow } from './matchState';
 import type { KeyboardEvent } from 'react';
 import { PlayerName } from '../players/PlayerName';
 import { HandReview, type Reviewed, reviewable, useHandReview } from './HandReview';
-import { standingsOverTime, topLevel } from './matchState';
+import { handValue, standingsOverTime, topLevel } from './matchState';
 import { StandingsChart } from './StandingsChart';
 import { durationLabel, handDurations } from './duration';
 import { levelName, levelTier, yakuName } from '../hand/yakuNames';
@@ -45,8 +45,10 @@ export function headline(row: HandRow, names: readonly string[]): string {
 }
 
 /** One winner's value line. A double ron shows one of these per winner. */
-function WinLine({ win, names, showName, sanma, wall }: {
+function WinLine({ win, value, names, showName, sanma, wall }: {
   win: WinRow; names: readonly string[]; showName: boolean; sanma: boolean;
+  /** What it was worth, honba included (`handValue`). */
+  value: number | null;
   /** A Tiktok hand's wall; null otherwise. */
   wall: YakuDora | null;
 }) {
@@ -61,8 +63,8 @@ function WinLine({ win, names, showName, sanma, wall }: {
           <span>{win.han} han{win.fu ? ` · ${win.fu} fu` : ''}</span>
         )}
         {level && <span className="timeline__level" data-tier={levelTier(win.level!)}>{level}</span>}
-        {win.pointsWon !== null && (
-          <span className="timeline__points">{win.pointsWon.toLocaleString()}</span>
+        {value !== null && (
+          <span className="timeline__points">{value.toLocaleString()}</span>
         )}
         {win.isManual && <span className="timeline__manual" title="Value typed in">manual</span>}
       </div>
@@ -104,18 +106,19 @@ function tierOf(row: HandRow): string | undefined {
 const level = (standing: Standing): boolean =>
   standing.scores.every((score) => score === standing.scores[0]);
 
-function HandEntry({ row, after, duration, names, seats, sanma, onReview }: {
+function HandEntry({ row, after, duration, names, seats, config, onReview }: {
   row: HandRow;
   /** How long the hand took, in ms; null when it was not timed. */
   duration: number | null;
   /** The standings once this hand (and anything adjusted after it) was in. */
   after: Standing | undefined;
-  names: readonly string[]; seats: readonly SeatPlayer[]; sanma: boolean;
+  names: readonly string[]; seats: readonly SeatPlayer[]; config: MatchConfig;
   /** Opens the hand's score, for a hand somebody won. */
   onReview?: () => void;
 }) {
   // The whole box opens the hand.
   const open = onReview && reviewable(row) ? onReview : undefined;
+  const sanma = config.players === 3;
   return (
     <li className={`timeline__hand${open ? ' timeline__hand--open' : ''}`} data-tier={tierOf(row)}
         {...(open ? {
@@ -135,7 +138,7 @@ function HandEntry({ row, after, duration, names, seats, sanma, onReview }: {
       </div>
 
       {row.wins.map((win) => (
-        <WinLine key={win.winnerSeat} win={win} names={names}
+        <WinLine key={win.winnerSeat} win={win} value={handValue(win, row, config)} names={names}
                  showName={row.wins.length > 1} sanma={sanma} wall={wallOfRow(row)} />
       ))}
 
@@ -231,7 +234,7 @@ export function TimelineList({ state, linkPlayers = false, onReview }: {
           {rows.map((row) => <HandEntry key={row.clientUuid} row={row} after={afterOf.get(row.clientUuid)}
                                             duration={durationOf.get(row.clientUuid) ?? null} names={names}
                                             seats={state.config.seats}
-                                            sanma={state.config.players === 3}
+                                            config={state.config}
                                             onReview={onReview && (() => onReview({ seq: row.seq }))} />)}
         </ol>
       )}
