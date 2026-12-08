@@ -1101,7 +1101,7 @@ Asked in chat (2026-11-09), one commit each, in this order:
 
 ## Picking this up cold
 
-**State as of 2026-12-08** (four tasks asked in chat 2026-12-07; all committed, not pushed):
+**State as of 2026-12-08** (four tasks asked in chat 2026-12-07, plus the stale-delete fix; all pushed 2026-12-08, no migration):
 
 - Done, committed, all tests green (unit, backend 63, browser):
   - `db7961f` **Hold a tile key for its red five** (`pressKey`/`keyDisabled`/
