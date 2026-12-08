@@ -1,15 +1,14 @@
 /**
- * The match so far, hand by hand.
- *
- * This is `hands ORDER BY seq` and nothing else -- the same read the review
- * screen will do against the server in Phase 4, which is the point of the
- * timeline being a plain list of rows rather than a fold over events.
+ * The match so far: every hand and every manual adjustment, where it
+ * happened (`timelineOf`), each with the standings straight after it.
  */
-import type { HandRow, MatchConfig, MatchState, SeatPlayer, Standing, WinRow } from './matchState';
+import type { HandRow, MatchConfig, MatchState, SeatPlayer, Standing, TimelineEvent, WinRow } from './matchState';
 import type { KeyboardEvent } from 'react';
 import { PlayerName } from '../players/PlayerName';
 import { HandReview, type Reviewed, reviewable, useHandReview } from './HandReview';
-import { handValue, standingsOverTime, topLevel } from './matchState';
+import { handValue, timelineOf } from './matchState';
+import { tierOf } from './eventTier';
+import type { Delta } from './scoring';
 import { StandingsChart } from './StandingsChart';
 import { durationLabel, handDurations } from './duration';
 import { levelName, levelTier, yakuName } from '../hand/yakuNames';
@@ -88,23 +87,84 @@ function WinLine({ win, value, names, showName, sanma, wall }: {
   );
 }
 
-/**
- * Which palette an entry wears.
- *
- * A limit hand is worth spotting while scrolling, so it carries its tier's
- * colour; a double ron takes its best hand's. Draws share a red one -- they are
- * the other thing you scan for, and they are not a limit of anything.
- */
-function tierOf(row: HandRow): string | undefined {
-  if (row.outcome === 'exhaustive_draw' || row.outcome === 'abortive_draw') return 'draw';
-  const level = topLevel(row.wins);
-  if (!level || level === 'sinNombre') return undefined;
-  return levelTier(level);
-}
-
 /** Everyone on the same score: no place means anything yet. */
 const level = (standing: Standing): boolean =>
   standing.scores.every((score) => score === standing.scores[0]);
+
+/**
+ * Everyone after a hand or an adjustment: the name in the colour of their
+ * place (gold, silver, bronze; none while the table is level), a chevron for
+ * whether it won or lost them points, and their total. Names are plain text,
+ * or links in a review's adjustments (a hand's whole box opens the hand).
+ */
+function Deltas({ delta, after, seats, players, link = false }: {
+  delta: Delta; after: Standing | undefined; seats: readonly SeatPlayer[]; players: 3 | 4;
+  link?: boolean;
+}) {
+  return (
+    <div className="timeline__deltas">
+      {seatsOf(players).map((seat) => {
+        const moved = delta[seat];
+        const total = after?.scores[seat];
+        return (
+          <span key={seat} className="timeline__delta">
+            <span className="timeline__seatname"
+                  data-place={after && !level(after) ? after.places[seat] : undefined}>
+              <span>{link ? <PlayerName seat={seats[seat]!} link /> : seats[seat]!.name}</span>
+              {moved !== 0 && (
+                <span className={moved > 0 ? 'timeline__move timeline__move--up' : 'timeline__move timeline__move--down'}
+                      aria-label={`${moved > 0 ? 'won' : 'lost'} ${Math.abs(moved).toLocaleString()}`}>
+                  {moved > 0 ? '▲' : '▼'}
+                </span>
+              )}
+            </span>
+            {total !== undefined && (
+              <span className={`timeline__total${total < 0 ? ' timeline__total--negative' : ''}`}>
+                {total.toLocaleString()}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * A manual adjustment, in its place among the hands and pink (`--adjust`):
+ * what it followed, its note, and what it did to everyone.
+ */
+function AdjustmentEntry({ event, hands, seats, players, link }: {
+  event: Extract<TimelineEvent, { kind: 'adjustment' }>;
+  hands: readonly HandRow[]; seats: readonly SeatPlayer[]; players: 3 | 4; link: boolean;
+}) {
+  const before = hands[event.afterSeq - 1];
+  const note = event.adjustments[0]!.note;
+  return (
+    <li className="timeline__hand timeline__adjust" data-tier="adjust">
+      <div className="timeline__head">
+        <span className="timeline__round">
+          {before
+            ? <>After {roundLabel({ wind: before.roundWind, number: before.roundNumber })}
+                {before.honba > 0 && <span className="timeline__honba">+{before.honba}</span>}</>
+            : 'At the start'}
+        </span>
+        <span className="timeline__what">{note || 'Score adjustment'}</span>
+      </div>
+      <div className="timeline__value">
+        {seatsOf(players).filter((seat) => event.delta[seat] !== 0).map((seat) => (
+          <span key={seat}>
+            {seats[seat]!.name}{' '}
+            <span className={event.delta[seat] < 0 ? 'timeline__loss' : 'timeline__gain'}>
+              {event.delta[seat] > 0 ? '+' : ''}{event.delta[seat].toLocaleString()}
+            </span>
+          </span>
+        ))}
+      </div>
+      <Deltas delta={event.delta} after={event.after} seats={seats} players={players} link={link} />
+    </li>
+  );
+}
 
 function HandEntry({ row, after, duration, names, seats, config, onReview }: {
   row: HandRow;
@@ -157,35 +217,7 @@ function HandEntry({ row, after, duration, names, seats, config, onReview }: {
         </div>
       )}
 
-      {/* Everyone after the hand: the name in the colour of their place
-          (gold, silver, bronze; none while the table is level), a chevron
-          for whether this hand won or lost them points, and their total. */}
-      <div className="timeline__deltas">
-        {seatsOf(sanma ? 3 : 4).map((seat) => {
-          const delta = row.scoreDelta[seat];
-          const total = after?.scores[seat];
-          return (
-            <span key={seat} className="timeline__delta">
-              <span className="timeline__seatname"
-                    data-place={after && !level(after) ? after.places[seat] : undefined}>
-                {/* Plain text, never a link: the whole box opens the hand. */}
-                <span>{seats[seat]!.name}</span>
-                {delta !== 0 && (
-                  <span className={delta > 0 ? 'timeline__move timeline__move--up' : 'timeline__move timeline__move--down'}
-                        aria-label={`${delta > 0 ? 'won' : 'lost'} ${Math.abs(delta).toLocaleString()}`}>
-                    {delta > 0 ? '▲' : '▼'}
-                  </span>
-                )}
-              </span>
-              {total !== undefined && (
-                <span className={`timeline__total${total < 0 ? ' timeline__total--negative' : ''}`}>
-                  {total.toLocaleString()}
-                </span>
-              )}
-            </span>
-          );
-        })}
-      </div>
+      <Deltas delta={row.scoreDelta} after={after} seats={seats} players={config.players} />
 
       {(row.riichiSeats.length > 0 || row.tenpaiSeats.length > 0) && (
         <div className="timeline__tags">
@@ -204,54 +236,45 @@ function HandEntry({ row, after, duration, names, seats, config, onReview }: {
 }
 
 /**
- * The hands, and any manual adjustments. At the table you are almost always
- * checking the last hand, so a match in progress reads newest first. A
- * finished one is read as a story, East 1 down to the last hand -- which is
+ * The hands and the manual adjustments, as they happened. At the table you are
+ * almost always checking the last one, so a match in progress reads newest
+ * first. A finished one is read as a story, East 1 down to the end -- which is
  * how the history shows it too.
+ *
+ * `linkPlayers` in a match review; never during the match itself.
  */
-/** `linkPlayers` in a match review; never during the match itself. */
 export function TimelineList({ state, linkPlayers = false, onReview }: {
   state: MatchState; linkPlayers?: boolean;
   /** Opens a won hand's score (`HandReview`), wherever the page keeps it. */
   onReview?: (r: Reviewed) => void;
 }) {
   const names = state.config.seats.map((p) => p.name);
-  const rows = state.status === 'finished' ? state.hands : [...state.hands].reverse();
-  const over = standingsOverTime(state);
-  /** Entry 0 is the start, so a hand's standings are one along from its index. */
-  const afterOf = new Map(state.hands.map((row, i) => [row.clientUuid, over[i + 1]]));
+  const { events } = timelineOf(state);
+  const shown = state.status === 'finished' ? events : [...events].reverse();
   const durations = handDurations(state);
   const durationOf = new Map(state.hands.map((row, i) => [row.clientUuid, durations[i] ?? null]));
+  const players = state.config.players;
 
   return (
     <>
-      {/* Always left to right from the start, whichever way the list runs. */}
-      {rows.length > 0 && <StandingsChart state={state} over={over} />}
-      {rows.length === 0 ? (
+      {/* Always left to right from the start, whichever way the list runs. An
+          entered match has no hands, only its final scores: nothing to chart. */}
+      {state.hands.length > 0 && <StandingsChart state={state} events={events} />}
+      {shown.length === 0 ? (
         <p className="timeline__empty">No hands recorded yet.</p>
       ) : (
         <ol className="timeline">
-          {rows.map((row) => <HandEntry key={row.clientUuid} row={row} after={afterOf.get(row.clientUuid)}
-                                            duration={durationOf.get(row.clientUuid) ?? null} names={names}
-                                            seats={state.config.seats}
-                                            config={state.config}
-                                            onReview={onReview && (() => onReview({ seq: row.seq }))} />)}
-        </ol>
-      )}
-
-      {state.adjustments.length > 0 && (
-        <div className="timeline__adjustments">
-          <span className="field__label">Manual adjustments</span>
-          {state.adjustments.map((adj) => (
-            <div key={adj.clientUuid} className="timeline__adjustment">
-              <span><PlayerName seat={state.config.seats[adj.seat]!} link={linkPlayers} /></span>
-              <span className={adj.delta < 0 ? 'timeline__loss' : 'timeline__gain'}>
-                {adj.delta > 0 ? '+' : ''}{adj.delta.toLocaleString()}
-              </span>
-              {adj.note && <span className="timeline__note">{adj.note}</span>}
-            </div>
+          {shown.map((event) => event.kind === 'hand' ? (
+            <HandEntry key={event.row.clientUuid} row={event.row} after={event.after}
+                       duration={durationOf.get(event.row.clientUuid) ?? null} names={names}
+                       seats={state.config.seats}
+                       config={state.config}
+                       onReview={onReview && (() => onReview({ seq: event.row.seq }))} />
+          ) : (
+            <AdjustmentEntry key={event.adjustments[0]!.clientUuid} event={event} hands={state.hands}
+                             seats={state.config.seats} players={players} link={linkPlayers} />
           ))}
-        </div>
+        </ol>
       )}
     </>
   );

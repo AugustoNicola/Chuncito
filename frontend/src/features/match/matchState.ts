@@ -977,6 +977,63 @@ export interface Standing {
   places: number[];
 }
 
+/** One thing that moved the scores, in the order it happened. */
+export type TimelineEvent =
+  | { kind: 'hand'; row: HandRow; after: Standing }
+  | {
+      kind: 'adjustment';
+      /** The hands played before it (its rows' `afterSeq`). */
+      afterSeq: number;
+      /** Made together: a table correction writes one row per seat that moved. */
+      adjustments: Adjustment[];
+      /** What it did to each seat. */
+      delta: Delta;
+      after: Standing;
+    };
+
+/**
+ * The match as a story: the standings at the deal, then every hand and every
+ * manual adjustment where it happened, each with the standings straight after
+ * it. Adjustments made after the same hand with the same note are one event,
+ * as a table correction writes a row per seat that moved. The same replay as
+ * `standingsOverTime`, which keeps one entry per hand.
+ */
+export function timelineOf(state: MatchState): { start: Standing; events: TimelineEvent[] } {
+  const seats = seatsOf(state.config.players);
+  const scores = seats.map(() => state.config.startingPoints) as Delta;
+  const snapshot = (): Standing => {
+    const places: number[] = [];
+    for (const p of placements(scores, [])) places[p.seat] = p.place;
+    return { scores: [...scores] as Delta, places };
+  };
+  const start = snapshot();
+  const events: TimelineEvent[] = [];
+  const adjust = (pick: (a: Adjustment) => boolean) => {
+    let group: Adjustment[] = [];
+    const close = () => {
+      if (group.length === 0) return;
+      const delta = zeroDelta(state.config.players);
+      for (const a of group) { scores[a.seat] += a.delta; delta[a.seat] += a.delta; }
+      events.push({ kind: 'adjustment', afterSeq: group[0]!.afterSeq, adjustments: group, delta, after: snapshot() });
+      group = [];
+    };
+    for (const a of state.adjustments.filter(pick)) {
+      const prev = group[0];
+      if (prev && (prev.afterSeq !== a.afterSeq || prev.note !== a.note)) close();
+      group.push(a);
+    }
+    close();
+  };
+  adjust((a) => a.afterSeq <= 0);
+  state.hands.forEach((row, i) => {
+    for (const seat of seats) scores[seat] += row.scoreDelta[seat];
+    events.push({ kind: 'hand', row, after: snapshot() });
+    // The last hand also takes any that name a hand since undone.
+    adjust((a) => (i === state.hands.length - 1 ? a.afterSeq >= i + 1 : a.afterSeq === i + 1));
+  });
+  return { start, events };
+}
+
 /**
  * The standings at the start and after every hand: `hands.length + 1` entries,
  * the first being the deal-in scores.

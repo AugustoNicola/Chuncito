@@ -1117,6 +1117,45 @@ try {
   check(JSON.stringify(afterReload) === JSON.stringify(afterDraw),
         `the match is restored from IndexedDB (got ${JSON.stringify(afterReload)})`);
 
+  // --- a manual correction is an event of its own: a pink box in its place,
+  //     and a point on the chart with a pink bar behind it ---
+  const correct = async (beto, cami, note) => {
+    await byText('Manual');
+    await page.waitForSelector('.manual');
+    for (const [who, value] of [['Beto', beto], ['Cami', cami]]) {
+      await page.click(`input[aria-label="${who} score"]`);
+      await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control');
+      await page.keyboard.type(String(value));
+    }
+    await page.click('input[aria-label="Reason for the adjustment"]');
+    await page.keyboard.type(note);
+    await byText('Review the correction');
+    await page.waitForSelector('.confirm');
+    await byText('Apply the correction');
+    await page.waitForSelector('.table');
+  };
+  await correct(30900, 21100, 'Stick paid to the wrong player');
+  await byText('Timeline');
+  await page.waitForSelector('.timeline');
+  const adjustBox = await page.$eval('.timeline__hand:first-child', (el) => ({
+    tier: el.dataset.tier, round: el.querySelector('.timeline__round').textContent,
+    what: el.querySelector('.timeline__what').textContent,
+    totals: [...el.querySelectorAll('.timeline__total')].map((t) => t.textContent),
+  }));
+  check(adjustBox.tier === 'adjust' && adjustBox.round === 'After East 2'
+        && adjustBox.what === 'Stick paid to the wrong player'
+        && JSON.stringify(adjustBox.totals) === JSON.stringify(['24,000', '30,900', '21,100', '24,000']),
+        `a correction is a box of its own, newest first, with what it followed (got ${JSON.stringify(adjustBox)})`);
+  const marks = await page.$$eval('.standchart__mark', (els) => els.map((e) => e.dataset.tier ?? 'hand'));
+  check(JSON.stringify(marks) === JSON.stringify(['hand', 'draw', 'adjust']),
+        `the chart has a point per event, each barred in its box's colour (got ${JSON.stringify(marks)})`);
+  const pink = await page.$eval('.standchart__mark[data-tier="adjust"]', (el) => getComputedStyle(el).fill);
+  check(pink === 'rgb(255, 111, 216)', `an adjustment's bar is pink (got ${pink})`);
+  await shot('15b-adjustment.png');
+  await byText('Back');
+  await page.waitForSelector('.table');
+  await correct(31900, 20100, 'Put back');
+
   // --- multiple ron: the winner is chosen, never assumed ---
   await hold('.seat--bottom');   // Ana
   await page.waitForSelector('.winmenu');

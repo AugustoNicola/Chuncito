@@ -1101,6 +1101,21 @@ Asked in chat (2026-11-09), one commit each, in this order:
 
 ## Picking this up cold
 
+**2026-12-08, later (asked in chat; committed, not pushed):** manual
+adjustments are timeline events. `timelineOf(state)` in `matchState.ts`
+returns the deal's standings and every hand and adjustment in order, each
+with the standings straight after it. Adjustments made after the same hand
+with the same note are one event (a table correction writes a row per
+seat). The timeline shows each as its own pink box in its place ("After
+East 2", the note, each seat's change and total). The "Manual adjustments"
+list at the bottom is gone. A hand's box now shows the standings straight
+after the hand, before any correction that followed. The standings chart
+has a point per event, with a tapered bar behind each in its box's colour
+(`eventTier.ts`): grey for an ordinary hand, the tier for mangan and up,
+red for a draw, pink for an adjustment (`--adjust: #ff6fd8`, a new token).
+Adjustments keep no time of day (no column); showing one would need a
+migration adding `adjustments.recorded_at`.
+
 **State as of 2026-12-08** (four tasks asked in chat 2026-12-07, plus the stale-delete fix; all pushed 2026-12-08, no migration):
 
 - Done, committed, all tests green (unit, backend 63, browser):

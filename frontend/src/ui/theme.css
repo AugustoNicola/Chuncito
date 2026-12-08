@@ -32,6 +32,9 @@
   --limit-baiman:    #cd8c4f;
   --limit-sanbaiman: #d3dae5;
   --limit-yakuman:   #ffd24a;
+  /* A manual adjustment, in the timeline and its chart: a pink of its own,
+     rosier than Tiktok's (#f27ab8) and clear of the draws' red. */
+  --adjust: #ff6fd8;
   /* Placements borrow the limit metals: gold, silver, bronze. Last place has
      no medal and stays neutral. */
   --place-1: var(--limit-yakuman);
@@ -1618,9 +1621,8 @@ button {
   border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px;
 }
 .timeline__tag--riichi { color: var(--riichi); border-color: #5a2a33; }
-.timeline__adjustments { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
-.timeline__adjustment { display: flex; gap: 10px; align-items: baseline; font-size: 0.85rem; }
-.timeline__note { color: var(--text-faint); font-size: 0.78rem; }
+/* A manual adjustment's box: a hand's, in pink (`[data-tier="adjust"]`). */
+.timeline__adjust .timeline__what { color: var(--text-dim); }
 
 /* ---------- end screen ---------- */
 
@@ -2009,6 +2011,7 @@ button {
 [data-tier="yakuman"]   { --tier: var(--limit-yakuman); }
 /* Draws are not a limit of anything, so they get their own. */
 [data-tier="draw"]      { --tier: #c45a6a; }
+[data-tier="adjust"]    { --tier: var(--adjust); }
 /* A match entered afterwards: no hands, so no limit to colour it by. */
 [data-tier="manual"]    { --tier: var(--loss); }
 
@@ -2348,6 +2351,10 @@ a.players__name:hover, a.players__name:focus-visible { color: var(--accent); }
 .standchart__line { fill: none; stroke: var(--wind); stroke-width: 2px; stroke-linejoin: round; }
 .standchart__dot { fill: var(--wind); stroke: var(--bg-raised); stroke-width: 1.5px; }
 .standchart__tick { text-anchor: middle; }
+/* Behind each point, what happened there, in its timeline box's colour:
+   grey for an ordinary hand. Faint, so the lines read over it. */
+.standchart__mark { fill: var(--text-faint); opacity: 0.32; }
+.standchart__mark[data-tier] { fill: var(--tier); opacity: 0.42; }
 /* Place or points: a small switch over the chart's right corner, not a field. */
 .segmented--small .segmented__btn { flex: 0 0 auto; padding: 4px 12px; font-size: 0.8rem; }
 .standchart__view { align-self: flex-end; }

@@ -1,7 +1,8 @@
 /**
  * The match's standings over time: one line per player, their place after
- * every hand, 1st at the top -- or their score, the default, which shows how
- * far apart the places are. Shown above the timeline, at the table and in a
+ * every hand and manual adjustment, 1st at the top -- or their score, the
+ * default, which shows how far apart the places are. Behind each point a
+ * bar in the colour of its timeline box says what happened there. Shown above the timeline, at the table and in a
  * review, so who led when can be read at a glance. The deal-in is left out:
  * everyone is level there, so it said nothing but took a column.
  *
@@ -12,7 +13,8 @@
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { SituationWind } from '../../scorer/types';
-import type { MatchState, Standing } from './matchState';
+import type { MatchState, Standing, TimelineEvent } from './matchState';
+import { eventTier } from './eventTier';
 import { placeLabel } from './scoring';
 import { type Seat, roundLabel, seatsOf, seatWindOf } from './seats';
 import { WindMark } from './WindMark';
@@ -88,10 +90,22 @@ function usePairedLegend(count: number) {
 /** "25k", "-3k", "12.5k": thousands, as the gridlines fall on them. */
 const thousands = (n: number) => `${n / 1000}k`;
 
-export function StandingsChart({ state, over }: {
+/**
+ * A point's bar: as tall as the plot, `b` either side of the line at its
+ * middle and `a` at its ends -- a quadratic edge's midpoint is a quarter of
+ * the way from its ends to its control point, hence `2b - a`.
+ */
+function spindle(cx: number, top: number, bottom: number, a: number, b: number): string {
+  const mid = (top + bottom) / 2, c = 2 * b - a;
+  const f = (n: number) => n.toFixed(1);
+  return `M${f(cx - a)},${f(top)} Q${f(cx - c)},${f(mid)} ${f(cx - a)},${f(bottom)}`
+    + ` L${f(cx + a)},${f(bottom)} Q${f(cx + c)},${f(mid)} ${f(cx + a)},${f(top)} Z`;
+}
+
+export function StandingsChart({ state, events }: {
   state: MatchState;
-  /** `standingsOverTime(state)`: the start, then one entry per hand. */
-  over: readonly Standing[];
+  /** `timelineOf(state).events`: every hand and adjustment, in order. */
+  events: readonly TimelineEvent[];
 }) {
   const [hot, setHot] = useState<number | null>(null);
   // Points first: the gaps between players say more than the order alone.
@@ -99,8 +113,8 @@ export function StandingsChart({ state, over }: {
   const players = state.config.players;
   const seats = seatsOf(players);
   const legend = usePairedLegend(seats.length);
-  /** Point `i` is the table after hand `i`. */
-  const points = over.slice(1);
+  /** Point `i` is the table after event `i`. */
+  const points = events.map((e) => e.after);
   const n = points.length;
   const plotW = W - PAD.left - PAD.right, plotH = H - PAD.top - PAD.bottom;
   // A single hand sits in the middle rather than against the axis.
@@ -114,21 +128,29 @@ export function StandingsChart({ state, over }: {
     ? seats.map((s) => ({ at: yPlace(s + 1), text: placeLabel(s + 1) }))
     : axis.ticks.map((t) => ({ at: yScore(t), text: thousands(t) }));
   const windOf = (seat: Seat) => seatWindOf(seat, START, players);
-  /** The hand point `i` comes after. */
+  /** What point `i` is: its hand's round, or the adjustment. */
   const label = (i: number) => {
-    const row = state.hands[i]!;
+    const event = events[i]!;
+    if (event.kind === 'adjustment') return 'Adjustment';
+    const row = event.row;
     return `${roundLabel({ wind: row.roundWind, number: row.roundNumber })}${row.honba > 0 ? ` +${row.honba}` : ''}`;
   };
   // A tick per round, not per repeat: "E1" once however many honba it ran to.
-  const ticks = state.hands.flatMap((row, i) => {
-    const prev = state.hands[i - 1];
-    return prev && prev.roundWind === row.roundWind && prev.roundNumber === row.roundNumber
-      ? [] : [{ i, text: `${SHORT[row.roundWind]}${row.roundNumber}` }];
+  // Adjustments are not rounds, so they take none.
+  let lastRound = '';
+  const ticks = events.flatMap((event, i) => {
+    if (event.kind !== 'hand') return [];
+    const text = `${SHORT[event.row.roundWind]}${event.row.roundNumber}`;
+    if (text === lastRound) return [];
+    lastRound = text;
+    return [{ i, text }];
   });
   // Past a few dozen points the dots would merge into the lines.
   const dots = n <= 30;
   const focus = hot === null ? null : points[hot] ?? null;
   const step = n === 1 ? plotW : plotW / (n - 1);
+  // The bars' half widths: never wider than a third of the gap between points.
+  const barMid = Math.min(4, step / 3), barEnd = barMid * 0.4;
 
   return (
     <div className="standchart">
@@ -144,12 +166,17 @@ export function StandingsChart({ state, over }: {
       </div>
       <div className="linechart">
         <svg className="linechart__svg" viewBox={`0 0 ${W} ${H}`} role="img"
-             aria-label={`${view === 'place' ? 'Places' : 'Scores'} over ${n} hand${n === 1 ? '' : 's'}`}>
+             aria-label={`${view === 'place' ? 'Places' : 'Scores'} over ${n} event${n === 1 ? '' : 's'}`}>
           {grid.map((g) => (
             <g key={g.text}>
               <line x1={PAD.left} x2={W - PAD.right} y1={g.at} y2={g.at} className="linechart__grid" />
               <text x={PAD.left - 7} y={g.at} className="linechart__axis">{g.text}</text>
             </g>
+          ))}
+          {/* What happened at each point, behind the lines. */}
+          {events.map((event, i) => (
+            <path key={i} className="standchart__mark" data-tier={eventTier(event)}
+                  d={spindle(x(i), PAD.top, H - PAD.bottom, barEnd, barMid)} />
           ))}
           {focus && hot !== null && (
             <line x1={x(hot)} x2={x(hot)} y1={PAD.top} y2={H - PAD.bottom} className="linechart__cross" />

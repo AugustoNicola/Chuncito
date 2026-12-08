@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_UMA, type HandInput, type MatchConfig, type MatchState,
   LEFTOVER_NOTE, adjustScore, adjustScores, advanceRoundManually, createMatch, endMatchManually,
-  IMPORTED_NOTE, bestHand, canSaveAsEast, handValue, continueAsSouth, enteredMatch, enteredScoresProblem, isAllLast, maxLevel, potOnTable, recordHand, saveAsEast, standingsOverTime, toggleRiichi, undoLastHand,
+  IMPORTED_NOTE, bestHand, canSaveAsEast, handValue, timelineOf, continueAsSouth, enteredMatch, enteredScoresProblem, isAllLast, maxLevel, potOnTable, recordHand, saveAsEast, standingsOverTime, toggleRiichi, undoLastHand,
 } from './matchState';
 import { enterPlayedMatch, fourPlayerConfig, nameOfTest, playEverything } from './testMatches';
 import { fromRows, toRows } from './rows';
@@ -776,6 +776,35 @@ describe('sticks left on the table at the end', () => {
   });
 });
 
+
+describe('the timeline as events', () => {
+  it('puts each adjustment where it was made, one event per correction', () => {
+    let s = play(start(), win(1, 0, { dealIn: 2 }));                  // hand 1
+    s = adjustScores(s, [25000, 28900 - 1000, 21100 + 1000, 25000], 'lost stick');
+    s = play(s, win(2, 1, { dealIn: 3 }));                              // hand 2
+    s = adjustScore(s, 0, 500, 'one');
+    s = adjustScore(s, 3, -500, 'two');
+    const { start: deal, events } = timelineOf(s);
+    expect(deal.scores).toEqual([25000, 25000, 25000, 25000]);
+    expect(events.map((e) => e.kind === 'hand' ? `hand ${e.row.seq}` : `adjust ${e.afterSeq}`))
+      .toEqual(['hand 1', 'adjust 1', 'hand 2', 'adjust 2', 'adjust 2']);
+    const correction = events[1]!;
+    expect(correction.kind === 'adjustment' && correction.adjustments).toHaveLength(2);
+    expect(correction.kind === 'adjustment' && correction.delta).toEqual([0, -1000, 1000, 0]);
+    // A hand's standings are its own, before the correction after it.
+    expect(events[0]!.after.scores).toEqual([25000, 28900, 21100, 25000]);
+    expect(events[1]!.after.scores).toEqual([25000, 27900, 22100, 25000]);
+    // The last event is where the table stands.
+    expect(events.at(-1)!.after.scores).toEqual(s.scores);
+  });
+
+  it('starts an entered match with its final scores', () => {
+    const s = enterPlayedMatch();
+    const { events } = timelineOf(s);
+    expect(events.every((e) => e.kind === 'adjustment')).toBe(true);
+    expect(events.at(-1)!.after.scores).toEqual(s.scores);
+  });
+});
 
 describe('standings over time', () => {
   it('replays the rows to the final scores, places by seat order on a tie', () => {
