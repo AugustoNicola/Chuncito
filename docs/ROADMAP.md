@@ -1243,7 +1243,7 @@ Asked in chat (2026-11-09), one commit each, in this order:
   question), easier access to "every match" from a profile, a Back button at
   the end of a match, a hand cheat sheet on the home screen.
 - **Mahjonglog is committed** (2026-12-08, at the user's request:
-  `83fbdd2` on its `gus` branch, not pushed). One commit holds open riichi,
+  `83fbdd2` on its `gus` branch, pushed). One commit holds open riichi,
   house rules, double yakuman, the fu breakdown and the `kita` flag (505
   tests). The vendored copy matches it.
 - The client asks the engine `resultadoDeVictoria/7` (rules in, fu breakdown
