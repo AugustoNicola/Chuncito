@@ -1126,11 +1126,13 @@ Asked in chat (2026-11-09), one commit each, in this order:
   already has (`isStale`: every change sent, or in conflict); it clears the
   mirror, and the server's in-progress list offers the match back. The
   `SyncQueue` clock is its 4th constructor argument (tests fix it).
-- **Found, not fixed (tell the user):** discarding a match, or "Start a
-  different match", sends a DELETE that the server carries out whatever the
-  revision. So a stale phone discarding a match that another phone carried on
-  deletes the real match. Fix: send the revision with the DELETE and have the
-  server refuse a mismatch with 409.
+- **A stale phone can no longer delete a match** (2026-12-08, at the user's
+  request). A discard sends `DELETE /api/matches/{id}?revision=N`, the
+  revision this phone last saved. The server deletes only if that is still
+  the latest; otherwise it answers 409 and keeps the match (`store.delete_match`).
+  The phone drops its own copy either way and shows nothing. With no revision
+  the server answers 422, which an old cached client also takes as done, so
+  it cannot delete anything either. No migration.
 
 **State as of 2026-11-28** (the Backlog section above has the detail):
 

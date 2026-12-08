@@ -159,7 +159,15 @@ try {
         })));
     }
     const id = decodeURIComponent(path.replace('/matches/', ''));
-    if (method === 'DELETE') { api.matches.delete(id); return reply(204); }
+    if (method === 'DELETE') {
+      // As the real server: only the revision the phone names, if it is still the latest.
+      const revision = Number(url.searchParams.get('revision'));
+      if (!revision) return reply(422, { detail: 'revision is required' });
+      const held = api.matches.get(id);
+      if (held && held.revision !== revision) return reply(409, { revision: held.revision });
+      api.matches.delete(id);
+      return reply(204);
+    }
     if (method === 'PUT') {
       if (body.players !== undefined) return reply(422, { detail: 'players are not sent' });
       if (body.rows.matchPlayers.some((p) => p.playerId && !api.players.has(p.playerId))) {
@@ -1660,6 +1668,30 @@ try {
     await new Promise((r) => setTimeout(r, 100));
   }
   check(api.matches.size === before, 'a discarded match comes off the server');
+
+  // But not one another device has carried on since this phone last saved it.
+  const idsBefore = new Set(api.matches.keys());
+  await byText('New match');
+  await page.waitForSelector('.setup');
+  await seatGuests(names);
+  await byText('Start match');
+  await page.waitForSelector('.table');
+  await page.waitForSelector('.syncdot[data-state="synced"]', { timeout: 10_000 });
+  const carriedId = [...api.matches.keys()].find((id) => !idsBefore.has(id));
+  api.matches.get(carriedId).revision += 1;           // saved from elsewhere
+  await byText('Manual');
+  await page.waitForSelector('.manual');
+  await byText('Discard this match');
+  await byText('Yes, throw it away');
+  await page.waitForSelector('.home');
+  const refusedBy = Date.now() + 10_000;
+  while (!api.requests.some((r) => r.startsWith(`DELETE /matches/${carriedId}`)) && Date.now() < refusedBy) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  await new Promise((r) => setTimeout(r, 500));
+  check(api.matches.has(carriedId) && !(await page.$('.sync__problem')),
+        'a match carried on elsewhere stays on the server when a stale phone discards it, and nothing is asked');
+  api.matches.delete(carriedId);
 
   // ==================== players ====================
 

@@ -419,7 +419,10 @@ export class SyncQueue {
       response = pending.kind === 'put'
         ? await this.transport('PUT', `/matches/${encodeURIComponent(record.id)}`,
           { baseRevision: record.revision, rows: pending.payload.rows })
-        : await this.transport('DELETE', `/matches/${encodeURIComponent(record.id)}`);
+        // Names the revision this phone last saved: the server deletes only
+        // that, never a newer copy another device carried on (409 then).
+        : await this.transport('DELETE',
+          `/matches/${encodeURIComponent(record.id)}?revision=${record.revision}`);
     } catch {
       this.backOff();
       return 'stop';
@@ -436,6 +439,8 @@ export class SyncQueue {
     }
 
     if (pending.kind === 'delete') {
+      // Gone, or refused because another device has carried the match on:
+      // either way it is off this phone, and any copy there stays there.
       this.records.delete(record.id);
       void this.store.delete(record.id);
       return 'next';

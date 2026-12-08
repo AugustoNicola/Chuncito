@@ -191,10 +191,20 @@ def put_match(match_id: str, body: PutMatch):
 
 @app.delete('/api/matches/{match_id}', status_code=status.HTTP_204_NO_CONTENT,
             dependencies=gated)
-def delete_match(match_id: str) -> None:
-    # Idempotent: deleting what is already gone is what the phone wanted anyway.
-    with get_engine().begin() as conn:
-        store.delete_match(conn, match_id)
+def delete_match(match_id: str, revision: Annotated[int, Query(ge=1)]):
+    # The revision the phone last saved is required: a phone discarding a stale
+    # copy must not delete a match another device has carried on since. An old
+    # client that sends none gets a 422, which it takes as done, dropping only
+    # its own copy. Idempotent: deleting what is already gone is what the phone
+    # wanted anyway.
+    try:
+        with get_engine().begin() as conn:
+            store.delete_match(conn, match_id, revision)
+    except store.StaleWrite as stale:
+        return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={
+            'detail': 'this match was changed from another device', 'revision': stale.revision,
+        })
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 def _file(request: Request, path: Path, cache: str) -> Response:

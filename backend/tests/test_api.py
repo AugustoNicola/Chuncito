@@ -482,15 +482,35 @@ def test_a_profile_needs_a_real_player(unlocked, client):
 def test_a_discarded_match_is_deleted_with_everything_in_it(unlocked, engine):
     rows = fixture('four-player-finished', 'gone')
     put(unlocked, rows)
-    assert unlocked.delete('/api/matches/gone').status_code == 204
+    assert unlocked.delete('/api/matches/gone', params={'revision': 1}).status_code == 204
     assert unlocked.get('/api/matches/gone').status_code == 404
     # Deleting again is fine; the phone may retry.
-    assert unlocked.delete('/api/matches/gone').status_code == 204
+    assert unlocked.delete('/api/matches/gone', params={'revision': 1}).status_code == 204
     with engine.connect() as conn:
         left = conn.execute(text(
             "select count(*) from hand_yakus y join hands h on h.id = y.hand_id "
             "where h.match_id = 'gone'")).scalar()
     assert left == 0
+
+
+def test_a_stale_phone_cannot_delete_a_match_carried_on_elsewhere(unlocked):
+    rows = fixture('four-player-finished', 'carried-on')
+    assert put(unlocked, rows).json()['revision'] == 1
+    # Another device carries the match on: the server moves to revision 2.
+    moved = copy.deepcopy(rows)
+    moved['match']['name'] = 'carried on'
+    assert put(unlocked, moved, base=1).json()['revision'] == 2
+
+    # The first phone discards the copy it saved, revision 1: refused.
+    stale = unlocked.delete('/api/matches/carried-on', params={'revision': 1})
+    assert stale.status_code == 409 and stale.json()['revision'] == 2
+    # An old client that names no revision is refused too.
+    assert unlocked.delete('/api/matches/carried-on').status_code == 422
+    assert unlocked.get('/api/matches/carried-on').json()['rows']['match']['name'] == 'carried on'
+
+    # Whoever holds the latest revision can still discard it.
+    assert unlocked.delete('/api/matches/carried-on', params={'revision': 2}).status_code == 204
+    assert unlocked.get('/api/matches/carried-on').status_code == 404
 
 
 def test_the_best_hand_is_indexed_by_rank(unlocked, engine):

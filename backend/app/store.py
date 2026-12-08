@@ -399,8 +399,19 @@ def load_match(conn: Connection, match_id: str
     return t.revision, rows, named
 
 
-def delete_match(conn: Connection, match_id: str) -> bool:
-    return conn.execute(delete(m.matches).where(m.matches.c.id == match_id)).rowcount > 0
+def delete_match(conn: Connection, match_id: str, revision: int) -> bool:
+    """
+    Deletes the match only if `revision` is still its latest: a phone throws
+    away the match as it last saw it, never a newer copy another device has
+    carried on since (`StaleWrite` then). Gone already is fine (False).
+    """
+    t = m.matches.c
+    if conn.execute(delete(m.matches).where(t.id == match_id, t.revision == revision)).rowcount > 0:
+        return True
+    current = conn.execute(select(t.revision).where(t.id == match_id)).scalar()
+    if current is not None:
+        raise StaleWrite(current)
+    return False
 
 
 def _like(text: str) -> str:

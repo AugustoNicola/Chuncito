@@ -31,8 +31,15 @@ class FakeServer {
       return { status: this.unlocked ? 204 : 401, body: null };
     }
     if (!this.unlocked) return { status: 401, body: null };
-    const id = decodeURIComponent(path.replace('/matches/', ''));
+    const [where, query = ''] = path.split('?');
+    const id = decodeURIComponent(where!.replace('/matches/', ''));
     if (method === 'DELETE') {
+      // As the real server: only the revision the phone names, if it is the latest.
+      const revision = Number(new URLSearchParams(query).get('revision'));
+      const current = this.matches.get(id);
+      if (current && current.revision !== revision) {
+        return { status: 409, body: { revision: current.revision } };
+      }
       this.matches.delete(id);
       return { status: 204, body: null };
     }
@@ -413,5 +420,20 @@ describe('discarding', () => {
     await settle();
     await settle();
     expect(server.matches.has('m1')).toBe(false);
+  });
+
+  it('never deletes a match another device has carried on since', async () => {
+    queue.enqueue(start());
+    await settle();
+    // Another device takes the match over and saves on top of revision 1.
+    server.matches.set('m1', { revision: 2, json: '{"elsewhere":true}' });
+    server.requests = [];
+    queue.discard('m1');
+    await settle();
+    expect(server.requests).toEqual(['DELETE /matches/m1?revision=1']);
+    expect(server.matches.get('m1')?.json).toBe('{"elsewhere":true}');
+    // Off this phone all the same, and nothing left to ask about.
+    expect(store.data.has('m1')).toBe(false);
+    expect(queue.getStatus()).toEqual({ state: 'synced', pending: 0, problems: [] });
   });
 });
