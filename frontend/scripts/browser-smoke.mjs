@@ -1626,6 +1626,10 @@ try {
   const refusal = await page.$eval('.sync__problem', (el) => el.textContent);
   check(refusal.includes('from before the reset') && refusal.includes('a player the server does not have'),
         `a refused match is named, with the reason (got "${refusal}")`);
+  const problemButtons = await page.$$eval('.sync__problem button', (bs) => bs.map((b) => b.textContent));
+  check(JSON.stringify(problemButtons) === JSON.stringify(['Remove from this phone', 'Dismiss']),
+        `a refused match can be removed or dismissed (got ${JSON.stringify(problemButtons)})`);
+  await shot('40-refused.png');
   await byText('Remove from this phone');
   await byText('Yes, remove it');
   await page.waitForFunction(() => !document.querySelector('.sync__problem'), { timeout: 10_000 });

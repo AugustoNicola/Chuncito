@@ -57,6 +57,29 @@ export interface SyncRecord {
   serverRevision?: number;
   /** What the server said when it refused the match, when it said it in words. */
   detail?: string;
+  /**
+   * Dismissed from the panel: the match's last activity (`lastActivity`) when
+   * it was. It stays quiet until a newer hand is played on this phone.
+   */
+  dismissedAt?: number;
+}
+
+/**
+ * After this long without a hand played on this phone, a match that still
+ * wants attention -- a conflict, a refusal, a save not yet sent -- goes quiet:
+ * off the panel, the dot and the counts. Every case seen was a match carried
+ * on and saved by another phone, so it was only ever a nuisance. A save still
+ * goes up, silently, whenever the server takes it.
+ */
+export const QUIET_AFTER_MS = 48 * 60 * 60 * 1000;
+
+/** When the match was last played: its latest hand, its end, or its start. */
+export function lastActivity(rows: MatchRows): number {
+  const times = [rows.match.startedAt, rows.match.endedAt, ...rows.hands.map((h) => h.recordedAt)]
+    .filter((t): t is string => t !== null)
+    .map((t) => Date.parse(t))
+    .filter((t) => !Number.isNaN(t));
+  return Math.max(0, ...times);
 }
 
 export interface Response { status: number; body: unknown }
@@ -121,6 +144,7 @@ export class SyncQueue {
    */
   private loaded = false;
   private early: (() => void)[] = [];
+  private ready = new Promise<void>((resolve) => { this.early.push(resolve); });
   private locked = false;
   private flushing = false;
   private again = false;
@@ -133,7 +157,16 @@ export class SyncQueue {
     private readonly transport: Transport,
     private readonly store: RecordStore,
     private readonly timers: Timers = realTimers,
+    private readonly now: () => number = Date.now,
   ) {}
+
+  /** Expired or dismissed: see `QUIET_AFTER_MS`. A pending delete never is. */
+  private quiet(record: SyncRecord): boolean {
+    if (record.pending?.kind !== 'put') return false;
+    const at = lastActivity(record.pending.payload.rows);
+    if (record.dismissedAt !== undefined && at <= record.dismissedAt) return true;
+    return this.now() - at > QUIET_AFTER_MS;
+  }
 
   async load(): Promise<void> {
     for (const record of await this.store.all()) {
@@ -238,6 +271,34 @@ export class SyncQueue {
     return true;
   }
 
+  /**
+   * Quiets what the panel is showing now: one match, or with no id every
+   * match it lists. The same as expiring them (`QUIET_AFTER_MS`): nothing
+   * is deleted, and a save still goes up when it can.
+   */
+  dismiss(id?: string): void {
+    if (!this.loaded) return;
+    for (const record of this.records.values()) {
+      if ((id !== undefined && record.id !== id) || record.pending?.kind !== 'put' || this.quiet(record)) continue;
+      record.dismissedAt = lastActivity(record.pending.payload.rows);
+      this.save(record);
+    }
+    this.publish();
+  }
+
+  /**
+   * Whether the phone's own match in progress is a leftover not to reopen:
+   * nothing played on it here for `QUIET_AFTER_MS`, and the server already has
+   * it -- every change sent, or another device's newer copy in its place. A
+   * match still in progress there is offered back from the server instead.
+   */
+  async isStale(state: MatchState): Promise<boolean> {
+    await this.ready;
+    const record = this.records.get(state.id);
+    if (!record || this.now() - lastActivity(toRows(state)) <= QUIET_AFTER_MS) return false;
+    return record.revision > 0 && (record.pending === null || record.problem === 'conflict');
+  }
+
   /** Returns null when unlocked, or what to tell the person otherwise. */
   async unlock(pin: string): Promise<string | null> {
     let response: Response;
@@ -283,7 +344,8 @@ export class SyncQueue {
   };
 
   private publish(): void {
-    const all = [...this.records.values()];
+    // What has gone quiet is not shown, nor counted (`QUIET_AFTER_MS`).
+    const all = [...this.records.values()].filter((r) => !this.quiet(r));
     const problems = all
       .filter((r): r is SyncRecord & { problem: 'conflict' | 'rejected' } => r.problem !== null)
       .map((r) => {
@@ -298,7 +360,7 @@ export class SyncQueue {
     const pending = all.filter((r) => r.pending !== null).length;
     const state: SyncState = problems.length > 0 ? 'problem'
       : this.locked && pending > 0 ? 'locked'
-      : this.flushing ? 'saving'
+      : this.flushing && pending > 0 ? 'saving'
       : pending > 0 ? 'waiting'
       : 'synced';
     const next = { state, pending, problems };

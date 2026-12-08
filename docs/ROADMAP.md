@@ -1101,7 +1101,7 @@ Asked in chat (2026-11-09), one commit each, in this order:
 
 ## Picking this up cold
 
-**State as of 2026-12-07** (four tasks asked in chat; not pushed):
+**State as of 2026-12-08** (four tasks asked in chat 2026-12-07; all committed, not pushed):
 
 - Done, committed, all tests green (unit, backend 63, browser):
   - `db7961f` **Hold a tile key for its red five** (`pressKey`/`keyDisabled`/
@@ -1115,16 +1115,17 @@ Asked in chat (2026-11-09), one commit each, in this order:
     Ask the user if they want that changed too.
   - `ffa513b` **Rinshan after a kita**: Mahjonglog (uncommitted upstream, 505
     tests) takes a new `kita` flag; `toFlags` sends it when kita > 0.
-- **In progress, UNCOMMITTED in the working tree: expiring stuck matches.**
-  `sync.ts`: `QUIET_AFTER_MS` (48h), `lastActivity(rows)`, `quiet()` hides a
-  record from the status/panel/dot (a pending save is still sent quietly),
-  `dismiss(id?)` (stores `dismissedAt`, cleared by newer activity),
-  `isStale(state)`. `App.tsx` stops reopening a stale in-progress mirror the
-  server already has. `SyncPanel.tsx` has Dismiss buttons; `.sync__dismiss` in
-  theme.css. **Still to do:** 3 `sync.test.ts` tests fail, probably because
-  the test matches' dates are already >48h old: pass a `now` to `SyncQueue` in
-  those tests (it is the 4th constructor argument). Then add tests for quiet,
-  dismiss and isStale, run `npm run test:browser`, and commit.
+- **Stuck matches go quiet** (finished 2026-12-08). `sync.ts`: once a match
+  has had no hand played on this phone for 48h (`QUIET_AFTER_MS`;
+  `lastActivity` = latest hand / end / start in its rows), a conflict, a
+  refusal or an unsent save is hidden from the panel, the dot and the
+  counts. Nothing is deleted, and an unsent save still goes up quietly. A
+  Dismiss button on each panel entry (and on the waiting/locked text) does the
+  same now (`dismiss`, which stores `dismissedAt`); a newer hand played here
+  shows it again. `App.tsx` does not reopen a table idle 48h that the server
+  already has (`isStale`: every change sent, or in conflict); it clears the
+  mirror, and the server's in-progress list offers the match back. The
+  `SyncQueue` clock is its 4th constructor argument (tests fix it).
 - **Found, not fixed (tell the user):** discarding a match, or "Start a
   different match", sends a DELETE that the server carries out whatever the
   revision. So a stale phone discarding a match that another phone carried on

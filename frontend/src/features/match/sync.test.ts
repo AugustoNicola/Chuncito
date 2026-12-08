@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createMatch, endMatchManually, recordHand, toggleRiichi, undoLastHand } from './matchState';
 import { type MatchRows } from './rows';
-import { type RecordStore, type SyncRecord, SyncQueue, type Timers, type Transport } from './sync';
+import { QUIET_AFTER_MS, type RecordStore, type SyncRecord, SyncQueue, type Timers, type Transport } from './sync';
 import { fourPlayerConfig, manual } from './testMatches';
 
 class FakeServer {
@@ -76,6 +76,9 @@ let server: FakeServer;
 let store: MemoryStore;
 let timers: ManualTimers;
 let queue: SyncQueue;
+/** The queue's clock: an hour after `start()` unless a test moves it. */
+let clock: number;
+const now = () => clock;
 
 const start = () => createMatch(fourPlayerConfig, new Date('2026-09-21T10:00:00.000Z'), 'm1');
 const ron = (state: ReturnType<typeof start>) => recordHand(state, {
@@ -87,7 +90,8 @@ beforeEach(async () => {
   server.unlocked = true;
   store = new MemoryStore();
   timers = new ManualTimers();
-  queue = new SyncQueue(server.transport, store, timers);
+  clock = Date.parse('2026-09-21T11:00:00.000Z');
+  queue = new SyncQueue(server.transport, store, timers, now);
   await queue.load();
 });
 
@@ -197,7 +201,7 @@ describe('offline', () => {
     await settle();
 
     server.down = false;
-    const reloaded = new SyncQueue(server.transport, store, timers);
+    const reloaded = new SyncQueue(server.transport, store, timers, now);
     await reloaded.load();
     await reloaded.flush();
     expect(server.rowsOf('m1').hands).toHaveLength(1);
@@ -207,7 +211,7 @@ describe('offline', () => {
     queue.enqueue(start());
     await settle();
     const s = ron(start());
-    const fresh = new SyncQueue(server.transport, store, timers);
+    const fresh = new SyncQueue(server.transport, store, timers, now);
     fresh.enqueue(s);             // before load
     await fresh.load();
     await settle();
@@ -292,6 +296,87 @@ describe('a match the server refuses', () => {
     await settle();
     expect(queue.forget('m1')).toBe(false);
     expect(queue.getStatus().pending).toBe(1);
+  });
+});
+
+describe('going quiet', () => {
+  const later = (ms: number) => { clock = Date.parse('2026-09-21T10:00:00.000Z') + ms; };
+
+  it('stops showing a conflict two days after the match was last played', async () => {
+    const s = start();
+    queue.enqueue(s);
+    await settle();
+    server.matches.set('m1', { revision: 5, json: '{"elsewhere":true}' });
+    const played = recordHand(s, { kind: 'win', mode: 'ron', dealIn: 2, wins: [manual(1, 0, 'ron')] },
+      new Date('2026-09-21T10:30:00.000Z')).state;
+    queue.enqueue(played);
+    await settle();
+    expect(queue.getStatus().state).toBe('problem');
+
+    // Published again on the next event; a reload is the usual one.
+    later(QUIET_AFTER_MS + 31 * 60_000);
+    const reloaded = new SyncQueue(server.transport, store, timers, now);
+    await reloaded.load();
+    expect(reloaded.getStatus()).toEqual({ state: 'synced', pending: 0, problems: [] });
+    // Nothing was dropped.
+    expect(store.data.get('m1')?.problem).toBe('conflict');
+  });
+
+  it('still sends a quiet save, without showing it', async () => {
+    later(QUIET_AFTER_MS + 60_000);
+    server.down = true;
+    queue.enqueue(start());
+    await settle();
+    expect(queue.getStatus()).toEqual({ state: 'synced', pending: 0, problems: [] });
+    server.down = false;
+    timers.fire();
+    await settle();
+    expect(server.matches.get('m1')?.revision).toBe(1);
+  });
+
+  it('dismisses a problem until a newer hand is played on this phone', async () => {
+    const s = start();
+    queue.enqueue(s);
+    await settle();
+    server.matches.set('m1', { revision: 5, json: '{"elsewhere":true}' });
+    const once = recordHand(s, { kind: 'win', mode: 'ron', dealIn: 2, wins: [manual(1, 0, 'ron')] },
+      new Date('2026-09-21T10:10:00.000Z')).state;
+    queue.enqueue(once);
+    await settle();
+    queue.dismiss('m1');
+    expect(queue.getStatus().state).toBe('synced');
+    expect(store.data.get('m1')?.dismissedAt).toBe(Date.parse('2026-09-21T10:10:00.000Z'));
+
+    const twice = recordHand(once, { kind: 'win', mode: 'ron', dealIn: 2, wins: [manual(1, 0, 'ron')] },
+      new Date('2026-09-21T10:20:00.000Z')).state;
+    queue.enqueue(twice);
+    await settle();
+    expect(queue.getStatus().state).toBe('problem');
+  });
+
+  it('dismisses every waiting save at once', async () => {
+    server.down = true;
+    queue.enqueue(start());
+    await settle();
+    expect(queue.getStatus().state).toBe('waiting');
+    queue.dismiss();
+    expect(queue.getStatus()).toEqual({ state: 'synced', pending: 0, problems: [] });
+  });
+
+  it('calls a table stale only when idle two days and the server has it', async () => {
+    const s = start();
+    expect(await queue.isStale(s)).toBe(false);          // never saved
+    queue.enqueue(s);
+    await settle();
+    expect(await queue.isStale(s)).toBe(false);          // saved, but recent
+    later(QUIET_AFTER_MS + 60_000);
+    expect(await queue.isStale(s)).toBe(true);
+    // A change the server does not have yet keeps it.
+    server.down = true;
+    const unsent = { ...s, name: 'renamed' };
+    queue.enqueue(unsent);
+    await settle();
+    expect(await queue.isStale(unsent)).toBe(false);
   });
 });
 

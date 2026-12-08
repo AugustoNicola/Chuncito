@@ -81,6 +81,14 @@ export function SyncPanel() {
         </p>
       )}
 
+      {/* Quiets the panel as two days would (`QUIET_AFTER_MS`); a save still
+          goes up when it can. */}
+      {(status.state === 'locked' || status.state === 'waiting') && (
+        <button type="button" className="btn btn--quiet sync__dismiss" onClick={() => sync.dismiss()}>
+          Dismiss
+        </button>
+      )}
+
       {status.state === 'saving' && <p className="sync__text">Saving to the server…</p>}
 
       {status.state === 'problem' && status.problems.map(({ id, problem, name, startedAt, finished, unknownPlayer }) => (
@@ -91,9 +99,14 @@ export function SyncPanel() {
                 A match was changed on another device since this phone last saved it, so
                 this phone's copy was not sent.
               </p>
-              <button type="button" className="btn" onClick={() => sync.keepThisPhone(id)}>
-                Replace it with this phone's copy
-              </button>
+              <div className="sync__row">
+                <button type="button" className="btn" onClick={() => sync.keepThisPhone(id)}>
+                  Replace it with this phone's copy
+                </button>
+                <button type="button" className="btn btn--quiet" onClick={() => sync.dismiss(id)}>
+                  Dismiss
+                </button>
+              </div>
             </>
           ) : (
             <>
@@ -113,10 +126,20 @@ export function SyncPanel() {
                   <button type="button" className="btn" onClick={() => setRemoving(null)}>Keep it</button>
                 </div>
               ) : (
-                <button type="button" className="btn" onClick={() => setRemoving(id)}>
-                  Remove from this phone
-                </button>
+                <div className="sync__row">
+                  <button type="button" className="btn" onClick={() => setRemoving(id)}>
+                    Remove from this phone
+                  </button>
+                  <button type="button" className="btn btn--quiet" onClick={() => sync.dismiss(id)}>
+                    Dismiss
+                  </button>
+                </div>
               ))}
+              {!finished && (
+                <button type="button" className="btn btn--quiet sync__dismiss" onClick={() => sync.dismiss(id)}>
+                  Dismiss
+                </button>
+              )}
             </>
           )}
         </div>

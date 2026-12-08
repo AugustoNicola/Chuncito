@@ -89,7 +89,13 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
-    loadMatch().then((saved) => {
+    loadMatch().then(async (saved) => {
+      // A table left alone for two days that the server already has was
+      // carried on elsewhere, or can be from the server's list: not reopened.
+      if (saved && saved.status === 'in_progress' && await sync.isStale(saved)) {
+        await clearMatch();
+        saved = null;
+      }
       if (cancelled) return;
       if (saved && saved.status === 'in_progress') {
         setMatch(saved);
