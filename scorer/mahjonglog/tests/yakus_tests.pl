@@ -330,6 +330,14 @@ test(chiitoitsu_no_es_compatible_con_rinshan) :-
     manoChiitoitsuDePrueba(Formas),
     \+ yaku(rinshan, victoria(Formas, m1, tsumo), situacion(este, sur, [], [], [rinshan])).
 
+test(chiitoitsu_es_compatible_con_rinshan_por_kita) :-
+    % salvo en sanma: el reemplazo de un norte apartado (kita) no exige un
+    % quad, así que un chiitoitsu sí puede ganarse con rinshan.
+    manoChiitoitsuDePrueba(Formas),
+    Sit = situacion(este, sur, [], [], [rinshan, kita]),
+    once(yaku(rinshan, victoria(Formas, m1, tsumo), Sit)),
+    once(yaku(chiitoitsu, victoria(Formas, m1, tsumo), Sit)).
+
 % ---- toitoi / san'ankou / suu'ankou ----
 
 manoToitoiDePrueba([
@@ -712,11 +720,54 @@ test(rinshan_falla_sin_ningun_kan_en_la_mano) :-
     manoTanyaoDePrueba(Formas),
     \+ yaku(rinshan, victoria(Formas, p5, tsumo), situacion(este, sur, [], [], [rinshan])).
 
-% rinshan exige un quad, y pinfu exige que las cuatro formas sean
-% escaleras: son estructuralmente incompatibles, nunca aplican juntos.
+% sin kita, rinshan exige un quad, y pinfu exige que las cuatro formas
+% sean escaleras: son estructuralmente incompatibles, nunca aplican juntos.
 test(rinshan_y_pinfu_son_incompatibles) :-
     manoPinfuDePrueba(Formas),
     \+ yaku(rinshan, victoria(Formas, p5, tsumo), situacion(este, sur, [], [], [rinshan])).
+
+% ---- rinshan por kita (nukidora en sanma) ----
+
+test(rinshan_aplica_con_kita_sin_ningun_kan) :-
+    % el reemplazo de un norte apartado también es un robo del muro
+    % muerto: kita reemplaza al quad que rinshan exige.
+    manoTanyaoDePrueba(Formas),
+    once(yaku(rinshan, victoria(Formas, p5, tsumo), situacion(este, sur, [], [], [rinshan, kita]))).
+
+test(rinshan_con_kita_falla_por_ron) :-
+    manoTanyaoDePrueba(Formas),
+    \+ yaku(rinshan, victoria(Formas, p5, ron), situacion(este, sur, [], [], [rinshan, kita])).
+
+test(kita_solo_no_da_rinshan) :-
+    % kita solo informa que hubo un reemplazo; ganar con él es el flag rinshan.
+    manoTanyaoDePrueba(Formas),
+    \+ yaku(rinshan, victoria(Formas, p5, tsumo), situacion(este, sur, [], [], [kita])).
+
+test(kita_solo_no_cambia_los_yakus) :-
+    manoTanyaoDePrueba(Formas),
+    findall(Y, yaku(Y, victoria(Formas, p5, tsumo), situacion(este, sur, [], [], [])), Sin),
+    findall(Y, yaku(Y, victoria(Formas, p5, tsumo), situacion(este, sur, [], [], [kita])), Con),
+    Sin == Con.
+
+test(rinshan_con_kan_y_kita_se_otorga_una_sola_vez) :-
+    Formas = [pareja(p5, p5), kanC(m2, m2, m2, m2), escC(p2, p3, p4), kanC(s5, s5, s5, s5), escC(s6, s7, s8)],
+    findall(rinshan, yaku(rinshan, victoria(Formas, p5, tsumo), situacion(este, sur, [], [], [rinshan, kita])), Rs),
+    Rs == [rinshan].
+
+test(rinshan_con_dos_kans_se_otorga_una_sola_vez) :-
+    Formas = [pareja(p5, p5), kanC(m2, m2, m2, m2), escC(p2, p3, p4), kanC(s5, s5, s5, s5), escC(s6, s7, s8)],
+    findall(rinshan, yaku(rinshan, victoria(Formas, p5, tsumo), situacion(este, sur, [], [], [rinshan])), Rs),
+    Rs == [rinshan].
+
+test(rinshan_y_pinfu_por_kita) :-
+    % con kita no hace falta un quad: una mano cerrada de puras escaleras
+    % ganada con el reemplazo de un norte es pinfu + menzenTsumo + rinshan.
+    % (m2 cierra m2-m3-m4 por ryanmen).
+    manoPinfuDePrueba(Formas),
+    Sit = situacion(este, sur, [], [], [rinshan, kita]),
+    once(yaku(rinshan, victoria(Formas, m2, tsumo), Sit)),
+    once(yaku(pinfu, victoria(Formas, m2, tsumo), Sit)),
+    once(yaku(menzenTsumo, victoria(Formas, m2, tsumo), Sit)).
 
 test(chankan_aplica_con_flag) :-
     manoTanyaoDePrueba(Formas),

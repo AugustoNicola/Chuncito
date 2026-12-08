@@ -371,4 +371,55 @@ test(resultado_falla_con_regla_desconocida) :-
     \+ resultadoDeVictoria(Mano, m7, ron, situacion(este, sur, [], [], [riichiAbierto]),
         [riichiAbiertoRonYakuman, reglaInventada], _).
 
+% ---- rinshan por kita (nukidora en sanma) ----
+% Manos solo con pinzu, souzu y honores (las que existen en sanma). El
+% motor no cuenta nukidora ni paga como en sanma: kita solo habilita
+% rinshan sin kan (ver yaku(rinshan, ...) en yakus.pl).
+
+manoTanyaoSinKan(mano([p5,p5,p2,p3,p4,p6,p7,p8,s2,s3,s4,s6,s6,s6], [])).
+
+test(resultado_rinshan_por_kita_sin_kan) :-
+    manoTanyaoSinKan(Mano),
+    once(resultadoDeVictoria(Mano, p2, tsumo, situacion(este, sur, [], [], [rinshan, kita]), [], R, D)),
+    % menzenTsumo + rinshan + tanyao = 3 han; 20 + 2 (tsumo) + 4 (s6 cerrada) -> 30 fu
+    R == resultado([yakuHan(menzenTsumo, 1), yakuHan(rinshan, 1), yakuHan(tanyao, 1)], 3, 30,
+                   sinNombre, pagoTsumo(1000, 2000)),
+    D == [fuParte(fuBase, 20), fuParte(tsumo, 2), fuParte(juego(triC(s6,s6,s6)), 4), fuParte(redondeo, 4)].
+
+test(resultado_rinshan_sin_kita_ni_kan_se_ignora) :-
+    manoTanyaoSinKan(Mano),
+    once(resultadoDeVictoria(Mano, p2, tsumo, situacion(este, sur, [], [], [rinshan]), [],
+        resultado(Yakus, 2, 30, _, _), _)),
+    Yakus == [yakuHan(menzenTsumo, 1), yakuHan(tanyao, 1)].
+
+test(resultado_kita_solo_no_cambia_nada) :-
+    manoTanyaoSinKan(Mano), sinFlags(Sit),
+    once(resultadoDeVictoria(Mano, p2, tsumo, situacion(este, sur, [], [], [kita]), [], ConKita, DCon)),
+    once(resultadoDeVictoria(Mano, p2, tsumo, Sit, [], SinKita, DSin)),
+    ConKita == SinKita, DCon == DSin.
+
+test(resultado_pinfu_y_rinshan_por_kita) :-
+    % un pinfu tsumo sigue valiendo 20 fu aunque sea rinshan.
+    once(resultadoDeVictoria(mano([p5,p5,p2,p3,p4,p6,p7,p8,s2,s3,s4,s6,s7,s8], []), p2, tsumo,
+        situacion(este, sur, [], [], [rinshan, kita]), [], R, D)),
+    R == resultado([yakuHan(menzenTsumo, 1), yakuHan(rinshan, 1), yakuHan(pinfu, 1), yakuHan(tanyao, 1)],
+                   4, 20, sinNombre, pagoTsumo(1300, 2600)),
+    D == [fuParte(pinfuTsumo, 20)].
+
+test(resultado_chiitoitsu_y_rinshan_por_kita) :-
+    once(resultadoDeVictoria(mano([m1,m1,m9,m9,p2,p2,p5,p5,s3,s3,s7,s7,wh,wh], []), wh, tsumo,
+        situacion(este, sur, [], [], [rinshan, kita]), [], R, D)),
+    R == resultado([yakuHan(menzenTsumo, 1), yakuHan(rinshan, 1), yakuHan(chiitoitsu, 2)],
+                   4, 25, sinNombre, pagoTsumo(1600, 3200)),
+    D == [fuParte(chiitoitsu, 25)].
+
+test(resultado_rinshan_con_kan_no_cambia) :-
+    % con un kan propio rinshan aplica igual que antes, con o sin kita.
+    Mano = mano([p5,p5,p2,p3,p4,p6,p7,p8,s2,s3,s4], [kanC(s6,s6,s6,s6)]),
+    once(resultadoDeVictoria(Mano, p2, tsumo, situacion(este, sur, [], [], [rinshan]), [], R1, _)),
+    once(resultadoDeVictoria(Mano, p2, tsumo, situacion(este, sur, [], [], [rinshan, kita]), [], R2, _)),
+    R1 = resultado(Yakus, _, _, _, _),
+    memberchk(yakuHan(rinshan, 1), Yakus),
+    R1 == R2.
+
 :- end_tests(resultado).

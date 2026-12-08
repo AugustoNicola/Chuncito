@@ -661,6 +661,9 @@ export function toFlags(state: HandState): Flag[] {
   if (state.rinshan) flags.push('rinshan');
   if (state.lastDraw) flags.push(state.winMode === 'tsumo' ? 'haitei' : 'houtei');
   if (state.firstRound) flags.push('primeraRonda');
+  // A pulled North draws a replacement tile: what lets the engine grant
+  // rinshan to a hand with no kan. The han themselves are `withNukidora`'s.
+  if (state.kita > 0) flags.push('kita');
   return flags;
 }
 

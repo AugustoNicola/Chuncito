@@ -64,6 +64,11 @@ genuinely different readings; the fix is upstream taking a kita count (a
 `nukidora(N)` term in the situation, say) and counting it with the dora.
 **Reported to the user.**
 
+*Rinshan off a kita* — FIXED upstream 2026-12-07. The engine granted rinshan
+only to a hand holding a quad, so a win on a kita's replacement draw silently
+lost the yaku (and a hand with no other yaku failed outright). Upstream now
+takes a `kita` flag, and `toFlags` sends it whenever a North was pulled.
+
 ## Ours to implement (not upstream bugs)
 
 ### No input validation in the entry point

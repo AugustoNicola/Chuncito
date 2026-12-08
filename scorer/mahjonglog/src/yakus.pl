@@ -375,16 +375,24 @@ yaku(houtei, victoria(_, _, ron), situacion(_, _, _, _, Flags)) :-
     member(houtei, Flags).
 
 %* ===================== Rinshan Kaihou (After a Kan) =====================
-%* Rinshan es ganar con la ficha de reemplazo robada tras cantar un kan
-%* propio: solo puede darse por tsumo, y exige que la mano tenga al menos
-%* un quad (kanA o kanC). Esto también hace que rinshan sea
-%* estructuralmente incompatible con pinfu (que exige puras escaleras) y
-%* con chiitoitsu (cuyas Formas son siempre siete parejas, nunca un quad),
-%* sin necesidad de excluirlos a mano.
+%* Rinshan es ganar con la ficha de reemplazo robada del muro muerto: solo
+%* puede darse por tsumo, y exige que haya habido un robo de reemplazo.
+%* Ese robo ocurre tras cantar un kan propio, por lo que normalmente se
+%* exige que la mano tenga al menos un quad (kanA o kanC); en sanma
+%* también ocurre tras apartar un norte (nukidora), que no deja ningún
+%* quad en la mano, así que el flag kita (ver situacion.pl) basta en su
+%* lugar. Sin kita, rinshan es estructuralmente incompatible con pinfu
+%* (que exige puras escaleras) y con chiitoitsu (cuyas Formas son siempre
+%* siete parejas, nunca un quad), sin necesidad de excluirlos a mano; con
+%* kita, ambas combinaciones son legítimas (p. ej. pinfu + menzenTsumo +
+%* rinshan ganando con el reemplazo de un norte).
+%* El once/1 hace que el yaku se otorgue una sola vez aunque haya varios
+%* quads, o quads y kita a la vez.
 yaku(rinshan, victoria(Formas, _, tsumo), situacion(_, _, _, _, Flags)) :-
-    member(rinshan, Flags),
-    member(Forma, Formas),
-    quad(Forma).
+    memberchk(rinshan, Flags),
+    once(( memberchk(kita, Flags)
+         ; member(Forma, Formas), quad(Forma)
+         )).
 
 %* ===================== Chankan (Robbing a Kan) =====================
 %* Chankan es robar la ficha que otro jugador agrega a un pon para formar

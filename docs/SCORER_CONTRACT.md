@@ -91,10 +91,15 @@ situacion(VientoRonda, VientoJugador, Doras, UraDoras, Flags)
 - **Aka dora is not listed** — it is derived from `redfive/1` tiles in the hand.
 - `ModoVictoria` is `ron` | `tsumo`.
 
-### Flags (exactly 9)
+### Flags (exactly 10)
 
 `riichi` `dobleRiichi` `riichiAbierto` `ippatsu` `houtei` `haitei` `rinshan`
-`chankan` `primeraRonda`
+`chankan` `primeraRonda` `kita`
+
+`kita` (2026-12-07) says the winner pulled a North aside in sanma, so drew a
+replacement tile as after a kan: `rinshan` then applies without a quad. It adds
+no han (the client adds nukidora, `nukidora.ts`) and conflicts with nothing.
+The client sends it whenever the hand has a kita.
 
 `riichiAbierto` is open riichi (2 han, instead of riichi's 1). It is one of
 the three riichi kinds (`RIICHI_FLAGS`): a "requires a riichi" below means any

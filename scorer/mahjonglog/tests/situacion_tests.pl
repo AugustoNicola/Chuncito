@@ -31,6 +31,16 @@ test(situacion_invalida_haitei_y_rinshan) :-
     % la ficha ganadora es o la última del muro vivo (haitei) o el reemplazo tras un kan (rinshan), nunca ambas
     \+ situacionValida(situacion(este, sur, [], [], [haitei, rinshan])).
 
+% ---- kita (nukidora en sanma; habilita rinshan sin kan, ver yakus.pl) ----
+
+test(kita_es_flag_soportado) :- flagSoportado(kita).
+test(situacion_valida_con_kita) :- situacionValida(situacion(este, sur, [], [], [kita])).
+test(situacion_valida_con_rinshan_y_kita) :-
+    situacionValida(situacion(este, sur, [], [], [rinshan, kita])).
+test(kita_no_es_incompatible_con_ningun_flag) :-
+    \+ flagsIncompatibles(kita, _),
+    \+ flagsIncompatibles(_, kita).
+
 test(situacion_invalida_ippatsu_sin_riichi) :-
     \+ situacionValida(situacion(este, sur, [], [], [ippatsu])).
 test(situacion_valida_ippatsu_con_doble_riichi) :-

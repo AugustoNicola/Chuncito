@@ -144,6 +144,15 @@ describe('nukidora, end to end through the engine', () => {
     expect(paymentTotal(r.payment, 3)).toBe(1500);
   });
 
+  it('grants rinshan off a kita replacement draw, with no kan in the hand', () => {
+    const r = score(build(tiles, { winMode: 'tsumo', seatWind: 'sur', kita: 1, rinshan: true }));
+    expect(r.yakus.map((y) => y.yaku)).toEqual(['menzenTsumo', 'rinshan', 'tanyao', NUKIDORA]);
+    expect(r.han).toBe(4);
+    // A kita alone is only the nukidora han.
+    const plain = score(build(tiles, { winMode: 'tsumo', seatWind: 'sur', kita: 1 }));
+    expect(plain.yakus.map((y) => y.yaku)).toEqual(['menzenTsumo', 'tanyao', NUKIDORA]);
+  });
+
   it('adds two kita: 4 han 30 fu, 2000/3900, 5900 from the two payers', () => {
     const r = score(build(tiles, { winMode: 'tsumo', seatWind: 'sur', kita: 2 }));
     expect([r.han, r.fu]).toEqual([4, 30]);

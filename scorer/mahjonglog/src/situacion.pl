@@ -11,7 +11,7 @@
 %* la Situacion, no de este programa).
 %* Flags es una lista de atomos que describen eventos de la ronda
 %* (riichi, ippatsu, dobleRiichi, riichiAbierto, houtei, haitei, rinshan,
-%* chankan, primeraRonda, ...). tenhou/chiihou/renhou NO son flags: son yakus
+%* chankan, primeraRonda, kita, ...). tenhou/chiihou/renhou NO son flags: son yakus
 %* derivados de primeraRonda junto con ModoVictoria y VientoJugador (ver
 %* yakus.pl), ya que cuál de los tres aplica depende de esos otros datos.
 
@@ -59,6 +59,14 @@ flagSoportado(chankan).
 % VientoJugador, determina cuál de tenhou/chiihou/renhou aplica (ver
 % yakus.pl); ninguno de esos tres nombres es un flag en sí mismo.
 flagSoportado(primeraRonda).
+% kita (nukidora, solo en sanma): el ganador apartó al menos un norte
+% durante la ronda y robó por cada uno una ficha de reemplazo del muro
+% muerto, igual que tras un kan. No suma han por sí mismo (este programa
+% no cuenta nukidora; lo suma quien arma la Situacion): solo informa que
+% hubo un robo de reemplazo sin kan, para que rinshan pueda aplicar a una
+% mano sin quads (ver yaku(rinshan, ...) en yakus.pl). No es incompatible
+% con ningún otro flag.
+flagSoportado(kita).
 
 %! flagsIncompatibles(?Flag1, ?Flag2) is nondet.
 %* Pares de flags que no pueden darse juntos en una misma situación.

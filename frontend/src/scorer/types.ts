@@ -42,11 +42,13 @@ export type WinMode = 'ron' | 'tsumo';
 
 export type Flag =
   | 'riichi' | 'dobleRiichi' | 'riichiAbierto' | 'ippatsu' | 'houtei'
-  | 'haitei' | 'rinshan' | 'chankan' | 'primeraRonda';
+  | 'haitei' | 'rinshan' | 'chankan' | 'primeraRonda'
+  /** Sanma: the winner pulled a North aside, so drew a replacement as after a kan. */
+  | 'kita';
 
 export const ALL_FLAGS: readonly Flag[] = [
   'riichi', 'dobleRiichi', 'riichiAbierto', 'ippatsu', 'houtei', 'haitei', 'rinshan', 'chankan',
-  'primeraRonda',
+  'primeraRonda', 'kita',
 ];
 
 /** The three kinds of riichi; any one of them allows ippatsu and ura dora. */
