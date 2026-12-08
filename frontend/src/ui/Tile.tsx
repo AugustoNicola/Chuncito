@@ -5,6 +5,7 @@
  * transparent overlays. Keeping them separate (rather than pre-composited) means
  * the face can be tinted or swapped for theming later.
  */
+import type { ButtonHTMLAttributes } from 'react';
 import type { Tile as TileAtom } from '../scorer/types';
 import { tileArt } from './tileArt';
 
@@ -25,9 +26,11 @@ export interface TileProps {
    * so `face` alone is not a reliable handle.
    */
   keyTile?: string;
+  /** More handlers for the button, e.g. a hold (`useTapOrHold`). */
+  buttonProps?: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'disabled'>;
 }
 
-export function Tile({ face, rotated, disabled, winning, onClick, label, keyTile }: TileProps) {
+export function Tile({ face, rotated, disabled, winning, onClick, label, keyTile, buttonProps }: TileProps) {
   const className = [
     'tile',
     rotated && 'tile--rotated',
@@ -54,7 +57,7 @@ export function Tile({ face, rotated, disabled, winning, onClick, label, keyTile
   }
 
   return (
-    <button type="button" className={className} disabled={disabled}
+    <button {...buttonProps} type="button" className={className} disabled={disabled}
             data-face={face} data-key={keyTile ?? face}
             onClick={onClick} aria-label={label ?? face} title={label}>
       {layers}

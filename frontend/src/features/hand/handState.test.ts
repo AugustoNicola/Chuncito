@@ -2,7 +2,7 @@ import { fuPartName } from './yakuNames';
 import { describe, expect, it } from 'vitest';
 import {
   concealedForDisplay, contextIssue, copiesUsed, disabledReason, initialHandState,
-  clearHand, firstRoundYakuman, isComplete, isHandOpen, modeIssue, startingHand, pressTile, reconcile, redAvailable, removeConcealed, setRedFives,
+  clearHand, firstRoundYakuman, isComplete, isHandOpen, keyDisabled, keyFace, modeIssue, startingHand, pressKey, pressTile, reconcile, redAvailable, removeConcealed, setRedFives,
   toFlags, toSituation, toggleMode, toggleRed, winningTile, type HandState,
 } from './handState';
 import type { Tile } from '../../scorer/types';
@@ -45,6 +45,40 @@ describe('adding concealed tiles', () => {
     expect(isComplete(s)).toBe(true);
     expect(disabledReason(s, 'p1')).toMatch(/already complete/);
     expect(pressTile(s, 'p1')).toBe(s);
+  });
+});
+
+describe('holding a key (the red five shortcut)', () => {
+  it('adds the red five, and leaves the modifier off afterwards', () => {
+    const s = pressKey(initialHandState, 'p5', true);
+    expect(s.concealed).toEqual(T('p5R'));
+    expect(s.red).toBe(false);
+    expect(pressKey(initialHandState, 'p5').concealed).toEqual(T('p5'));
+  });
+
+  it('builds a call with the red five in it', () => {
+    expect(pressKey(toggleMode(initialHandState, 'pon'), 's5', true).melds)
+      .toEqual([{ kind: 'pon', tiles: T('s5R s5 s5') }]);
+    expect(pressKey(toggleMode(initialHandState, 'chii'), 'm3', true).melds)
+      .toEqual([{ kind: 'chii', tiles: T('m3 m4 m5R') }]);
+  });
+
+  it('is a plain press where a red five cannot be', () => {
+    expect(pressKey(initialHandState, 'm1', true).concealed).toEqual(T('m1'));
+    expect(pressKey(pressKey(initialHandState, 'm5', true), 'm5', true).concealed).toEqual(T('m5R m5'));
+    const noReds = { ...initialHandState, redFives: false };
+    expect(pressKey(noReds, 'm5', true).concealed).toEqual(T('m5'));
+    expect(pressKey(toggleMode(initialHandState, 'dora'), 'm5', true).doraIndicators).toEqual(T('m5'));
+  });
+
+  it('lets a tap take the red five when it is the only copy left', () => {
+    const s = build('m5 m5 m5');
+    expect(disabledReason(s, 'm5')).toMatch(/plain fives are used/);
+    expect(keyDisabled(s, 'm5')).toBe(false);
+    expect(keyFace(s, 'm5')).toBe('m5R');
+    expect(pressKey(s, 'm5').concealed).toEqual(T('m5 m5 m5 m5R'));
+    expect(keyDisabled(pressKey(s, 'm5'), 'm5')).toBe(true);
+    expect(keyFace(initialHandState, 'm5')).toBe('m5');
   });
 });
 

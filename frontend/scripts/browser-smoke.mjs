@@ -424,6 +424,20 @@ try {
   await page.click('.keyboard [data-key="p5"]');
   const heldRed = await page.$$eval('.handdisplay__tiles .tile', (els) => els.map((e) => e.dataset.face));
   check(heldRed.includes('p5R'), `the modifier adds the red copy (got ${JSON.stringify(heldRed)})`);
+
+  // A hold on a key is the shortcut: the red five, without arming anything,
+  // and only the one tile (the release's click is not a second press).
+  const holdKey = async (key) => {
+    const box = await (await page.$(`.keyboard [data-key="${key}"]`)).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await new Promise((r) => setTimeout(r, 700));
+    await page.mouse.up();
+  };
+  await holdKey('s5');
+  const afterHold = await page.$$eval('.handdisplay__tiles .tile', (els) => els.map((e) => e.dataset.face));
+  check(afterHold.filter((f) => f.startsWith('s5')).join() === 's5R',
+        `holding a five adds its red copy, once (got ${JSON.stringify(afterHold)})`);
   await shot('07-red.png');
 
   // --- an open hand blocks riichi ---

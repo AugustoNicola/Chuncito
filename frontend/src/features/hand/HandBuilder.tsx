@@ -14,7 +14,7 @@ import { HandDisplay } from './HandDisplay';
 import { HandContextPanel } from './HandContextPanel';
 import { ScoreResultView, type ScoreAttribution } from './ScoreResultView';
 import {
-  clearHand, currentSize, startingHand, isComplete, pressTile, reconcile,
+  clearHand, currentSize, startingHand, isComplete, pressKey, reconcile,
   removeConcealed, removeDora, removeKita, removeMeld, setRedFives, setSanma, targetSize,
   toSituation,
   toggleMode, toggleRed, winningTile, type CallMode, type HandState,
@@ -245,7 +245,7 @@ export function HandBuilder({
           <CallModeBar state={state}
                        onToggle={(m: CallMode) => apply((s) => toggleMode(s, m))}
                        onToggleRed={() => apply(toggleRed)} />
-          <TileKeyboard state={state} onPress={(t: TileAtom) => apply((s) => pressTile(s, t))} />
+          <TileKeyboard state={state} onPress={(t: TileAtom, held) => apply((s) => pressKey(s, t, held))} />
         </>
       ) : (
         <HandContextPanel state={state} update={update}

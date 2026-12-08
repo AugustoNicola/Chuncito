@@ -426,6 +426,38 @@ export function redAvailable(state: HandState): boolean {
   return state.redFives && !isMarker(state.mode);
 }
 
+/**
+ * The state a keyboard press is made in: as it is, or with the red modifier
+ * armed. A hold is the shortcut for the modifier, so it presses the red five
+ * (or the call with one) whenever that is legal, and is a plain press
+ * otherwise. A tap arms it only when the red one is the last copy left: with
+ * three plain fives used the fourth can only be red, the same reasoning that
+ * reddens a kan of fives. Null when the key can do nothing.
+ */
+function pressContext(state: HandState, tile: Tile, held: boolean): HandState | null {
+  const red = state.red || !redAvailable(state) ? null : { ...state, red: true };
+  const redOk = red !== null && !isDisabled(red, tile);
+  if (held && redOk) return red;
+  if (!isDisabled(state, tile)) return state;
+  return redOk ? red : null;
+}
+
+/** A key is off when neither a tap nor a hold can do anything with it. */
+export const keyDisabled = (state: HandState, tile: Tile): boolean =>
+  pressContext(state, tile, true) === null;
+
+/** What a tap on the key shows it will add: the red five once it would be one. */
+export function keyFace(state: HandState, tile: Tile): Tile {
+  const context = pressContext(state, tile, false);
+  return context?.red && isFive(tile) ? (`${normalizeRed(tile)}R` as Tile) : tile;
+}
+
+/** A keyboard press: a tap, or with `held` a hold (see `pressContext`). */
+export function pressKey(state: HandState, tile: Tile, held = false): HandState {
+  const context = pressContext(state, tile, held);
+  return context ? pressTile(context, tile) : state;
+}
+
 export function pressTile(state: HandState, tile: Tile): HandState {
   if (isDisabled(state, tile)) return state;
   const mode = state.mode;
